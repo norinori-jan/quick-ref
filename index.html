@@ -438,6 +438,20 @@ header {
 #edTools { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:6px 0; }
 #edTools label { font-size:12px; color:#8e8e93; display:flex; align-items:center; gap:4px; }
 mark.hl { border-radius:2px; padding:0 1px; }
+#readerLibrary { padding-bottom:16px; }
+#readerLibrary .reader-import-zone { border:1px dashed #8e8e93; border-radius:14px; padding:12px; margin:8px 0 16px; line-height:1.6; }
+#readerLibrary .reader-import-zone.is-over { border-color:#007aff; background:rgba(0,122,255,.07); }
+#readerLibrary [hidden] { display:none !important; }
+#readerLibrary .reader-import-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+#readerLibrary .reader-import-actions button,
+#readerLibrary .reader-import-zone > button { min-height:44px; padding:9px 12px; border:1px solid #c7c7cc; border-radius:10px; background:var(--card-bg,#fff); color:inherit; font-size:14px; }
+#readerLibrary .reader-import-zone textarea { display:block; width:100%; min-height:120px; margin-top:10px; padding:10px; border:1px solid #c7c7cc; border-radius:10px; background:var(--card-bg,#fff); color:inherit; font:inherit; font-size:14px; line-height:1.5; user-select:text; }
+#readerLibrary .reader-status { min-height:1.5em; color:var(--text-secondary,#6c6c70); font-size:13px; }
+#readerLibrary .reader-book-card { margin:10px 0; padding:12px; border:1px solid rgba(127,127,127,.45); border-radius:14px; background:rgba(127,127,127,.06); }
+#readerLibrary .reader-book-card h3 { margin:0; font-size:17px; }
+#readerLibrary .reader-book-card p { margin:4px 0; color:var(--text-secondary,#6c6c70); font-size:13px; line-height:1.5; }
+#readerLibrary .reader-progress { height:5px; margin-top:8px; overflow:hidden; border-radius:4px; background:rgba(127,127,127,.2); }
+#readerLibrary .reader-progress span { display:block; height:100%; background:var(--accent,#007aff); }
 </style>
   <script src="flow-render.js?v=2026-10-07a"></script>
   <script src="cluster-items.js?v=2026-10-08b"></script>
@@ -6356,7 +6370,7 @@ document.addEventListener('visibilitychange', () => {
     if (nav.level !== 3) h += trStrip();
     if (nav.level === 0) {
       hd.textContent = '📚 本棚';
-      h += '<div style="display:flex;gap:8px;margin-bottom:6px"><button type="button" data-tab="toc" style="flex:1;padding:12px;border-radius:12px;font-size:16px;border:1px solid rgba(127,127,127,.5);' + (nav.tab === 'toc' ? 'outline:3px solid #4A9EFF;font-weight:800;' : '') + '">目次（棚）</button><button type="button" data-tab="idx" style="flex:1;padding:12px;border-radius:12px;font-size:16px;border:1px solid rgba(127,127,127,.5);' + (nav.tab === 'idx' ? 'outline:3px solid #4A9EFF;font-weight:800;' : '') + '">索引（言葉）</button></div>';
+      h += '<div style="display:flex;gap:6px;margin-bottom:6px"><button type="button" data-tab="toc" style="flex:1;min-height:44px;padding:8px 4px;border-radius:12px;font-size:14px;border:1px solid rgba(127,127,127,.5);' + (nav.tab === 'toc' ? 'outline:3px solid #4A9EFF;font-weight:800;' : '') + '">目次（棚）</button><button type="button" data-tab="idx" style="flex:1;min-height:44px;padding:8px 4px;border-radius:12px;font-size:14px;border:1px solid rgba(127,127,127,.5);' + (nav.tab === 'idx' ? 'outline:3px solid #4A9EFF;font-weight:800;' : '') + '">索引</button><button type="button" data-tab="reader" style="flex:1;min-height:44px;padding:8px 4px;border-radius:12px;font-size:14px;border:1px solid rgba(127,127,127,.5);' + (nav.tab === 'reader' ? 'outline:3px solid #4A9EFF;font-weight:800;' : '') + '">読書</button></div>';
       if (nav.tab === 'toc') {
         var by = {}; shelves().forEach(function (x) { by[x] = []; });
         all.forEach(function (i) { var x = shelfOf(i); (by[x] = by[x] || []).push(i); });
@@ -6367,7 +6381,7 @@ document.addEventListener('visibilitychange', () => {
         if (!all.length) h += '<div style="opacity:.7;padding:16px 0">まだメモがありません。</div>';
         h += trSavedList();
         h += '<div style="margin-top:14px"><button type="button" data-sort="1" style="width:100%;padding:12px;border-radius:12px;font-size:15px;border:1px solid rgba(127,127,127,.5);background:rgba(127,127,127,.12);color:inherit">棚の仕分けを直す</button></div>';
-      } else {
+      } else if (nav.tab === 'idx') {
         var c = tagCounts(), tags = Object.keys(c);
         var grp = { '英数字': [], 'かな・カタカナ': [], '漢字': [] };
         tags.forEach(function (t) { var ch = t.charAt(0); (/[A-Za-z0-9]/.test(ch) ? grp['英数字'] : /[ぁ-んァ-ヴー]/.test(ch) ? grp['かな・カタカナ'] : grp['漢字']).push(t); });
@@ -6379,6 +6393,8 @@ document.addEventListener('visibilitychange', () => {
           grp[g].sort(function (a, b) { return a.localeCompare(b, 'ja'); }).forEach(function (t) { h += '<div data-tag="' + esc(t) + '" role="button" style="display:flex;align-items:center;gap:10px;min-height:56px;padding:12px 10px;margin:6px 0;border:1px solid rgba(74,158,255,.45);border-radius:12px;background:rgba(74,158,255,.07);cursor:pointer"><div style="flex:1;min-width:0"><span style="font-size:18px;font-weight:800;color:#2f7fe0">' + esc(t) + '</span> <span style="opacity:.65;font-size:13px">' + c[t] + '件</span><div style="opacity:.85;font-size:14px;line-height:1.5">' + (dict[t] ? esc(dict[t].text) : '<span style="opacity:.45">（説明なし）</span>') + '</div></div><span style="font-size:26px;color:#2f7fe0;font-weight:700">›</span></div>'; });
         });
         if (!tags.length) h += '<div style="opacity:.7;padding:16px 0">タグがまだありません。</div>';
+      } else {
+        h += '<div id="readerLibrary"></div>';
       }
     } else if (nav.level === 3) {
       hd.textContent = '🧭 道筋'; h += trFlow();
@@ -6421,6 +6437,7 @@ document.addEventListener('visibilitychange', () => {
       h += '<div style="opacity:.7;font-size:14px;margin-bottom:4px">' + l2.length + '件（新しい順）。押すと開きます。</div>' + l2.map(itemRow).join('');
     }
     el.innerHTML = h;
+    if (nav.level === 0 && nav.tab === 'reader' && window.ReaderShelf) window.ReaderShelf.renderLibrary();
   }
   function buildBook() {
     if (document.getElementById('bookSheet')) return;
@@ -6431,6 +6448,7 @@ document.addEventListener('visibilitychange', () => {
     document.getElementById('bookBack').addEventListener('click', function () { if (nav.level === 3) { nav.level = 0; nav.tab = 'toc'; } else if (nav.level === 2 && nav.tag) { nav.level = 0; nav.tab = 'idx'; nav.tag = ''; } else nav.level = Math.max(0, nav.level - 1); drawBook(); });
     var ov = document.getElementById('overlay'); if (ov) ov.addEventListener('click', closeBook);
     document.getElementById('bookBody').addEventListener('click', function (e) {
+      if (window.ReaderShelf && window.ReaderShelf.handleLibraryClick(e)) return;
       var t = e.target.closest('[data-tab],[data-shelf],[data-vol],[data-tag],[data-open],[data-sort],[data-defgen],[data-defedit],[data-bulk],[data-tgo],[data-trview],[data-trsave],[data-trclear],[data-trsaved],[data-trcont],[data-trname],[data-trdel],[data-trai],[data-trmemo],[data-trmove]'); if (!t) return;
       if (t.dataset.trai) { void trAI(); return; }
       if (t.dataset.trmemo) { void trToMemo(); return; }
@@ -6467,6 +6485,260 @@ document.addEventListener('visibilitychange', () => {
   window.Shelf = { shelves: shelves, shelfOf: shelfOf, volumeOf: volumeOf, open: open, openBook: openBook, tagShelf: shelfOfTag };
   var b = document.getElementById('shelfMenuBtn');
   if (b) b.addEventListener('click', function () { try { closeMenu(); } catch (e) {} openBook(); });
+})();
+</script>
+<script>
+'use strict';
+(function () {
+  var DB_NAME = 'quickRefReaderDB';
+  var DB_VERSION = 1;
+  var BOOKS_STORE = 'books';
+  var POS_KEY = 'reader.v1.pos';
+  var dbPromise = null;
+  var positionsCache = null;
+
+  function setMessage(message) {
+    var status = document.getElementById('readerImportStatus');
+    if (status) status.textContent = message;
+    else if (typeof showToast === 'function') showToast(message);
+  }
+
+  function localPositions() {
+    if (positionsCache) return positionsCache;
+    try {
+      var value = JSON.parse(localStorage.getItem(POS_KEY) || '{}');
+      if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('保存データの形が違います');
+      positionsCache = value;
+    } catch (error) {
+      positionsCache = {};
+      setMessage('読書位置を読み込めませんでした。新しい位置から保存します。');
+    }
+    return positionsCache;
+  }
+
+  function readerDb() {
+    if (dbPromise) return dbPromise;
+    if (!window.indexedDB) return Promise.reject(new Error('このブラウザーでは端末内保存を使えません'));
+    var request;
+    try { request = indexedDB.open(DB_NAME, DB_VERSION); }
+    catch (error) { return Promise.reject(error); }
+    dbPromise = new Promise(function (resolve, reject) {
+      request.onupgradeneeded = function () {
+        var db = request.result;
+        if (!db.objectStoreNames.contains(BOOKS_STORE)) db.createObjectStore(BOOKS_STORE, { keyPath: 'id' });
+      };
+      request.onsuccess = function () {
+        var db = request.result;
+        db.onversionchange = function () { db.close(); dbPromise = null; };
+        resolve(db);
+      };
+      request.onerror = function () {
+        dbPromise = null;
+        reject(request.error || new Error('本棚の保存領域を開けませんでした'));
+      };
+      request.onblocked = function () {
+        dbPromise = null;
+        reject(new Error('本棚の保存領域が別の画面で使用中です。画面を開き直してください'));
+      };
+    });
+    return dbPromise;
+  }
+
+  async function getBooks() {
+    var db = await readerDb();
+    return new Promise(function (resolve, reject) {
+      var tx;
+      try { tx = db.transaction(BOOKS_STORE, 'readonly'); }
+      catch (error) { reject(error); return; }
+      var request = tx.objectStore(BOOKS_STORE).getAll();
+      var result = [];
+      request.onsuccess = function () { result = request.result; };
+      tx.oncomplete = function () { resolve(result); };
+      tx.onerror = function () { reject(tx.error || new Error('本の一覧を読み込めませんでした')); };
+      tx.onabort = function () { reject(tx.error || new Error('本の一覧の読み込みが中断されました')); };
+    });
+  }
+
+  async function putBook(book) {
+    var db = await readerDb();
+    return new Promise(function (resolve, reject) {
+      var tx;
+      try {
+        tx = db.transaction(BOOKS_STORE, 'readwrite');
+        tx.objectStore(BOOKS_STORE).put(book);
+      } catch (error) { reject(error); return; }
+      tx.oncomplete = function () { resolve(); };
+      tx.onerror = function () { reject(tx.error || new Error('本を保存できませんでした')); };
+      tx.onabort = function () { reject(tx.error || new Error('本の保存が中断されました')); };
+    });
+  }
+
+  function normalizeBook(value) {
+    var source = Array.isArray(value) ? { chapters: value } : value;
+    if (!source || typeof source !== 'object' || Array.isArray(source)) throw new Error('JSONの一番外側は本の情報、または章の配列にしてください');
+    if (source.schema && source.schema !== 'reader.v1') throw new Error('schema は reader.v1 にしてください');
+    if (!Array.isArray(source.chapters) || !source.chapters.length) throw new Error('chapters（章の配列）がありません');
+    var chapters = source.chapters.map(function (chapter, index) {
+      if (typeof chapter === 'string') chapter = { text: chapter };
+      if (!chapter || typeof chapter !== 'object' || Array.isArray(chapter)) throw new Error((index + 1) + '章目の形が正しくありません');
+      var title = typeof chapter.title === 'string' ? chapter.title.trim() : '';
+      var layer = chapter.layer == null ? '' : chapter.layer;
+      if (typeof layer !== 'string') throw new Error((index + 1) + '章目の layer は文字列にしてください');
+      var paragraphs;
+      if (Array.isArray(chapter.paragraphs)) {
+        if (chapter.paragraphs.some(function (paragraph) { return typeof paragraph !== 'string'; })) {
+          throw new Error((index + 1) + '章目の paragraphs は文字列の配列にしてください');
+        }
+        paragraphs = chapter.paragraphs.filter(function (paragraph) { return paragraph.trim().length > 0; });
+      } else if (typeof chapter.text === 'string') {
+        paragraphs = chapter.text.split(/\r\n|\r|\n/).filter(function (paragraph) { return paragraph.trim().length > 0; });
+      } else {
+        throw new Error((index + 1) + '章目に paragraphs または text がありません');
+      }
+      if (!paragraphs.length) throw new Error((index + 1) + '章目に本文がありません');
+      return { title: title || ('第' + (index + 1) + '章'), layer: layer, paragraphs: paragraphs };
+    });
+    if (source.id != null && typeof source.id !== 'string') throw new Error('id は文字列にしてください');
+    if (source.title != null && typeof source.title !== 'string') throw new Error('title は文字列にしてください');
+    if (source.subtitle != null && typeof source.subtitle !== 'string') throw new Error('subtitle は文字列にしてください');
+    return {
+      id: source.id && source.id.trim() ? source.id.trim() : 'reader-' + Date.now().toString(36),
+      title: source.title && source.title.trim() ? source.title.trim() : '無題',
+      subtitle: source.subtitle ? source.subtitle.trim() : '',
+      chapters: chapters
+    };
+  }
+
+  function formatStorageError(error) {
+    if (error && error.name === 'QuotaExceededError') return '端末の保存容量が足りません。本を減らすか、空き容量を作ってください。';
+    return '本を端末に保存できませんでした：' + ((error && error.message) || String(error));
+  }
+
+  async function importText(text) {
+    var value;
+    try { value = JSON.parse(text); }
+    catch (error) { throw new Error('JSONの書き方を確認してください（' + error.message + '）'); }
+    var book = normalizeBook(value);
+    try { await putBook(book); }
+    catch (error) { throw new Error(formatStorageError(error)); }
+    await renderLibrary();
+    setMessage('「' + book.title + '」を取り込みました。同じ id の本は上書きされます。');
+  }
+
+  function readFile(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      importText(String(reader.result || '')).catch(function (error) { setMessage(error.message); });
+    };
+    reader.onerror = function () { setMessage('ファイルを読み込めませんでした。JSONファイルを確認してください。'); };
+    reader.readAsText(file, 'UTF-8');
+  }
+
+  async function renderLibrary() {
+    var container = document.getElementById('readerLibrary');
+    if (!container) return;
+    container.innerHTML =
+      '<div class="reader-import-zone" data-reader-drop>' +
+        '<div><b>本を取り込む</b><br>JSONをここへドロップするか、ファイルを選んでください。</div>' +
+        '<div class="reader-import-actions"><button type="button" data-reader-pick>ファイルを選ぶ</button><button type="button" data-reader-paste-toggle>貼り付け</button></div>' +
+        '<input type="file" accept=".json,application/json" data-reader-file hidden>' +
+        '<textarea data-reader-paste aria-label="本のJSON" placeholder="JSONを貼り付け" hidden></textarea>' +
+        '<button type="button" data-reader-import hidden>この内容を取り込む</button>' +
+      '</div>' +
+      '<div class="reader-status" id="readerImportStatus" role="status" aria-live="polite"></div>' +
+      '<div data-reader-books></div>';
+    var host = container.querySelector('[data-reader-books]');
+    try {
+      var books = await getBooks();
+      if (!container.isConnected) return;
+      if (!books.length) {
+        host.textContent = 'まだ本がありません。JSONを取り込んでください。';
+        return;
+      }
+      var positions = localPositions();
+      books.forEach(function (book) {
+        var position = positions[book.id];
+        var read = position && Array.isArray(position.read) ? position.read : [];
+        var readSet = new Set(read.filter(function (index) { return Number.isInteger(index) && index >= 0 && index < book.chapters.length; }));
+        var current = position && Number.isInteger(position.ch) ? Math.min(Math.max(position.ch, 0), book.chapters.length - 1) : 0;
+        var fraction = position && Number.isFinite(position.frac) ? Math.max(0, Math.min(1, position.frac)) : 0;
+        var progress = Math.round(100 * Math.min(1, (readSet.size + (readSet.has(current) ? 0 : fraction)) / book.chapters.length));
+        var characters = book.chapters.reduce(function (total, chapter) {
+          return total + chapter.paragraphs.reduce(function (chapterTotal, paragraph) { return chapterTotal + paragraph.length; }, 0);
+        }, 0);
+        var card = document.createElement('article');
+        card.className = 'reader-book-card';
+        var heading = document.createElement('h3');
+        heading.textContent = book.title + (book.subtitle ? '　' + book.subtitle : '');
+        var details = document.createElement('p');
+        details.textContent = book.chapters.length + '章・約' + (Math.round(characters / 1000) / 10) + '万字・約' + Math.max(1, Math.round(characters / 500)) + '分';
+        var continuation = document.createElement('p');
+        continuation.textContent = position ? '続きは「' + book.chapters[current].title + '」から' : '未読';
+        var bar = document.createElement('div');
+        bar.className = 'reader-progress';
+        bar.setAttribute('role', 'progressbar');
+        bar.setAttribute('aria-valuemin', '0');
+        bar.setAttribute('aria-valuemax', '100');
+        bar.setAttribute('aria-valuenow', String(progress));
+        var fill = document.createElement('span');
+        fill.style.width = progress + '%';
+        bar.appendChild(fill);
+        card.append(heading, details, continuation, bar);
+        host.appendChild(card);
+      });
+    } catch (error) {
+      if (container.isConnected) host.textContent = '本の一覧を読み込めませんでした：' + ((error && error.message) || String(error));
+    }
+  }
+
+  function handleLibraryClick(event) {
+    var button = event.target.closest('[data-reader-pick],[data-reader-paste-toggle],[data-reader-import]');
+    if (!button) return false;
+    if (button.hasAttribute('data-reader-pick')) {
+      var fileInput = document.querySelector('#readerLibrary [data-reader-file]');
+      if (fileInput) fileInput.click();
+      return true;
+    }
+    if (button.hasAttribute('data-reader-paste-toggle')) {
+      var textarea = document.querySelector('#readerLibrary [data-reader-paste]');
+      var importButton = document.querySelector('#readerLibrary [data-reader-import]');
+      textarea.hidden = false;
+      importButton.hidden = false;
+      textarea.focus();
+      return true;
+    }
+    var paste = document.querySelector('#readerLibrary [data-reader-paste]');
+    var text = paste ? paste.value.trim() : '';
+    if (!text) { setMessage('JSONを貼り付けてください。'); return true; }
+    importText(text).catch(function (error) { setMessage(error.message); });
+    return true;
+  }
+
+  document.addEventListener('change', function (event) {
+    if (event.target.matches('#readerLibrary [data-reader-file]') && event.target.files && event.target.files[0]) {
+      readFile(event.target.files[0]);
+      event.target.value = '';
+    }
+  });
+  document.addEventListener('dragover', function (event) {
+    var zone = event.target.closest('#readerLibrary [data-reader-drop]');
+    if (!zone) return;
+    event.preventDefault();
+    zone.classList.add('is-over');
+  });
+  document.addEventListener('dragleave', function (event) {
+    var zone = event.target.closest('#readerLibrary [data-reader-drop]');
+    if (zone && !zone.contains(event.relatedTarget)) zone.classList.remove('is-over');
+  });
+  document.addEventListener('drop', function (event) {
+    var zone = event.target.closest('#readerLibrary [data-reader-drop]');
+    if (!zone) return;
+    event.preventDefault();
+    zone.classList.remove('is-over');
+    if (event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0]) readFile(event.dataTransfer.files[0]);
+  });
+
+  window.ReaderShelf = { renderLibrary: renderLibrary, handleLibraryClick: handleLibraryClick };
 })();
 </script>
 </body>
