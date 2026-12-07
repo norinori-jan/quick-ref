@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>よむ — 読書リーダー</title>
+<style>
+:root{
+  --bg:#fbfaf7; --fg:#26231f; --sub:#7a746b; --line:#e4dfd5; --card:#fff; --accent:#8a5a2b; --hl:#fff1c9;
+  --fs:18px; --lh:2;
+}
+:root[data-theme="sepia"]{--bg:#f2e8d3;--fg:#3b3226;--sub:#85765f;--line:#dccfb4;--card:#f8f0de;--accent:#7a4a1c;--hl:#ecd9a6}
+:root[data-theme="dark"]{--bg:#16140f;--fg:#d9d3c7;--sub:#8d8678;--line:#2b2820;--card:#1f1c16;--accent:#d9a066;--hl:#3a3220}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+  font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.ui{font-family:-apple-system,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif}
+#app{height:100%;display:flex;flex-direction:column}
+header.bar{display:flex;align-items:center;gap:6px;
+  padding:calc(env(safe-area-inset-top, 0px) + 8px) calc(env(safe-area-inset-right, 0px) + 12px) 8px calc(env(safe-area-inset-left, 0px) + 12px);
+  border-bottom:1px solid var(--line);background:var(--bg)}
+header.bar h1{flex:1;margin:0;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{min-width:40px;height:40px;border-radius:10px;font-size:15px;color:var(--fg)}
+.ib:active{background:var(--line)}
+main{flex:1;min-height:0;position:relative}
+/* library */
+#lib{height:100%;overflow:auto;padding:16px calc(env(safe-area-inset-right, 0px) + 16px) calc(env(safe-area-inset-bottom, 0px) + 24px) calc(env(safe-area-inset-left, 0px) + 16px);max-width:720px;margin:0 auto}
+.book{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 12px}
+.book b{display:block;font-size:17px}
+.book span{display:block;color:var(--sub);font-size:13px;margin-top:4px}
+.bar2{height:4px;background:var(--line);border-radius:2px;margin-top:10px;overflow:hidden}
+.bar2 i{display:block;height:100%;background:var(--accent)}
+.drop{border:1.5px dashed var(--line);border-radius:14px;padding:18px;text-align:center;color:var(--sub);font-size:14px;line-height:1.7}
+.drop.on{border-color:var(--accent);color:var(--accent)}
+.btn{display:inline-block;margin:6px 4px;padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px}
+.btn.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+textarea#paste{width:100%;height:120px;margin-top:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);padding:8px;font-size:13px}
+.note{color:var(--sub);font-size:12px;line-height:1.7;margin-top:16px}
+/* reader */
+#rd{height:100%;display:none;flex-direction:column}
+#scroll{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch}
+article{max-width:38em;margin:0 auto;padding:20px calc(env(safe-area-inset-right, 0px) + 22px) 40px calc(env(safe-area-inset-left, 0px) + 22px);font-size:var(--fs);line-height:var(--lh)}
+article h2{font-size:1.15em;line-height:1.6;margin:.4em 0 1.4em;font-weight:700}
+article .tag{display:inline-block;font:12px/1 -apple-system,"Hiragino Sans",sans-serif;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:3px 8px;margin-bottom:10px;letter-spacing:.05em}
+article p{margin:0;text-indent:1em;text-align:justify;word-break:break-all;line-break:strict}
+article p.d{text-indent:0}
+article p.hl{background:var(--hl)}
+.vertical #scroll{overflow-x:auto;overflow-y:hidden;direction:rtl}
+.vertical article{writing-mode:vertical-rl;max-width:none;max-height:100%;height:100%;margin:0;padding:24px 20px;text-orientation:mixed;
+  padding-right:calc(env(safe-area-inset-right, 0px) + 22px)}
+.vertical article h2{margin:0 0 0 1.4em}
+.vertical article p{text-align:start;word-break:normal;line-break:strict}
+.foot{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);background:var(--bg);
+  padding:6px calc(env(safe-area-inset-right, 0px) + 10px) calc(env(safe-area-inset-bottom, 0px) + 6px) calc(env(safe-area-inset-left, 0px) + 10px)}
+.foot .pg{flex:1;text-align:center;font-size:12px;color:var(--sub)}
+.foot .pg i{display:block;height:3px;background:var(--line);border-radius:2px;margin-top:5px;overflow:hidden}
+.foot .pg i b{display:block;height:100%;background:var(--accent);width:0}
+/* sheets */
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;z-index:10}
+.sheet.on{display:block}
+.panel{position:absolute;left:0;right:0;bottom:0;max-height:78%;overflow:auto;background:var(--bg);border-radius:18px 18px 0 0;
+  padding:14px calc(env(safe-area-inset-right, 0px) + 18px) calc(env(safe-area-inset-bottom, 0px) + 22px) calc(env(safe-area-inset-left, 0px) + 18px);max-width:720px;margin:0 auto}
+.panel h3{margin:4px 0 12px;font-size:14px;color:var(--sub);font-weight:600}
+.toc button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:12px 6px;border-bottom:1px solid var(--line);font-size:15px}
+.toc button.cur{color:var(--accent);font-weight:700}
+.toc .k{font-size:11px;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:2px 7px;flex:none}
+.toc .ck{margin-left:auto;color:var(--sub);font-size:12px;flex:none}
+.row{display:flex;align-items:center;gap:8px;margin:12px 0}
+.row label{width:5.5em;font-size:13px;color:var(--sub);flex:none}
+.seg{display:flex;flex:1;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;padding:9px 4px;font-size:14px;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent);color:#fff}
+input[type=range]{flex:1}
+.hint{font-size:12px;color:var(--sub);line-height:1.7}
+</style>
+</head>
+<body>
+<div id="app" class="ui">
+  <header class="bar">
+    <button class="ib" id="bBack" aria-label="本棚へ" style="display:none">‹ 本棚</button>
+    <h1 id="ttl">よむ</h1>
+    <button class="ib" id="bToc" aria-label="目次" style="display:none">目次</button>
+    <button class="ib" id="bSet" aria-label="表示設定">Aa</button>
+  </header>
+  <main>
+    <section id="lib">
+      <div id="shelf"></div>
+      <div class="drop" id="drop">
+        JSONファイルをここへドロップ、または<br>
+        <label class="btn pri">ファイルを選ぶ<input id="file" type="file" accept=".json,application/json" hidden></label>
+        <button class="btn" id="bPaste">貼り付けて読む</button>
+        <textarea id="paste" placeholder="JSONをここに貼り付け" style="display:none"></textarea>
+        <button class="btn pri" id="bPasteGo" style="display:none">この内容を本棚へ</button>
+      </div>
+      <div class="note">
+        JSONの形（reader.v1）:<br>
+        {"schema":"reader.v1","title":"題名","chapters":[{"title":"第1話","layer":"present","paragraphs":["段落1","段落2"]}]}<br>
+        paragraphs は文字列の配列（1要素＝1段落）。"text" に改行つきの1本の文字列を入れても読めます。layer は省略可（"old" を付けると目次に「古い層」と出ます）。
+        本は端末のこのブラウザ内にだけ保存され、どこへも送信しません。
+      </div>
+    </section>
+    <section id="rd">
+      <div id="scroll"><article id="art"></article></div>
+      <div class="foot">
+        <button class="ib" id="bPrev" aria-label="前の章">‹</button>
+        <button class="ib" id="bSpeak" aria-label="読み上げ">▶ 声</button>
+        <div class="pg"><span id="pgtxt"></span><i><b id="pgbar"></b></i></div>
+        <button class="ib" id="bNext" aria-label="次の章">›</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="sheet" id="shToc"><div class="panel"><h3>目次</h3><div class="toc" id="toc"></div></div></div>
+<div class="sheet" id="shSet"><div class="panel">
+  <h3>表示</h3>
+  <div class="row"><label>文字の大きさ</label><button class="btn" id="fMinus">A−</button><button class="btn" id="fPlus">A＋</button></div>
+  <div class="row"><label>行の間</label><input type="range" id="lh" min="1.5" max="2.6" step="0.1"></div>
+  <div class="row"><label>配色</label><div class="seg" id="segTheme"><button data-v="light">白</button><button data-v="sepia">生成り</button><button data-v="dark">黒</button></div></div>
+  <div class="row"><label>書き方</label><div class="seg" id="segDir"><button data-v="h">横書き</button><button data-v="v">縦書き</button></div></div>
+  <h3 style="margin-top:20px">読み上げ</h3>
+  <div class="row"><label>速さ</label><input type="range" id="rate" min="0.7" max="1.6" step="0.1"></div>
+  <div class="hint">読み上げは端末の音声を使います（通信しません）。読んでいる段落に色がつきます。</div>
+  <div class="row"><button class="btn" id="bDel">この本を本棚から消す</button></div>
+</div></div>
+
+<script>
+"use strict";
+var KEY_BOOKS="reader.v1.books", KEY_SET="reader.v1.settings", KEY_POS="reader.v1.pos";
+var mem={};
+function lsGet(k,def){try{var v=localStorage.getItem(k);return v==null?(k in mem?mem[k]:def):JSON.parse(v)}catch(e){return k in mem?mem[k]:def}}
+function lsSet(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+function $(id){return document.getElementById(id)}
+
+var books=lsGet(KEY_BOOKS,[]);           // [{id,title,subtitle,chapters:[...]}]
+var pos=lsGet(KEY_POS,{});               // {bookId:{ch,frac,read:[idx]}}
+var S=Object.assign({fs:18,lh:2,theme:"light",dir:"h",rate:1},lsGet(KEY_SET,{}));
+var cur=null, chIdx=0, speaking=false, spIdx=0, spToken=0;
+
+/* ---------- normalize any accepted JSON into a book ---------- */
+function normalize(j){
+  if(Array.isArray(j)) j={chapters:j};
+  if(!j||typeof j!=="object") throw new Error("JSONの形が読めません");
+  var chs=j.chapters||j.sections||j.items;
+  if(!Array.isArray(chs)||!chs.length) throw new Error("chapters（章の配列）がありません");
+  var out=chs.map(function(c,i){
+    if(typeof c==="string") c={text:c};
+    var paras=c.paragraphs||c.paras||null;
+    if(!paras){
+      var txt=String(c.text||c.body||c.content||"");
+      paras=txt.split(/\n\s*\n|\n/);
+    }
+    paras=paras.map(function(p){return String(p).trim()}).filter(Boolean);
+    return {title:String(c.title||c.name||("第"+(i+1)+"章")),layer:c.layer||"",paragraphs:paras};
+  });
+  var title=String(j.title||j.name||"無題");
+  var id=String(j.id||("b"+Date.now().toString(36)));
+  return {id:id,title:title,subtitle:String(j.subtitle||""),author:String(j.author||""),updated:String(j.updated||""),chapters:out};
+}
+function addBook(j){
+  var b=normalize(j), i;
+  for(i=0;i<books.length;i++) if(books[i].id===b.id) break;
+  if(i<books.length) books[i]=b; else books.push(b);
+  if(!lsSet(KEY_BOOKS,books)) alert("この端末のブラウザの保存領域がいっぱいで、本棚に保存できませんでした。今回は開けますが、閉じると消えます。");
+  renderShelf(); return b;
+}
+
+/* ---------- shelf ---------- */
+function renderShelf(){
+  var h=$("shelf"); h.innerHTML="";
+  books.forEach(function(b){
+    var p=pos[b.id], done=p&&p.read?p.read.length:0, tot=b.chapters.length;
+    var chars=b.chapters.reduce(function(a,c){return a+c.paragraphs.join("").length},0);
+    var el=document.createElement("button"); el.className="book";
+    el.innerHTML="<b></b><span></span><div class='bar2'><i></i></div>";
+    el.querySelector("b").textContent=b.title+(b.subtitle?"　"+b.subtitle:"");
+    el.querySelector("span").textContent=tot+"章・約"+Math.round(chars/1000)/10+"万字・約"+Math.max(1,Math.round(chars/500))+"分"+(p?"　続きは「"+(b.chapters[p.ch]||b.chapters[0]).title+"」から":"");
+    el.querySelector("i").style.width=Math.round(100*done/tot)+"%";
+    el.onclick=function(){openBook(b.id)};
+    h.appendChild(el);
+  });
+}
+
+/* ---------- reader ---------- */
+function applySettings(){
+  var r=document.documentElement;
+  r.style.setProperty("--fs",S.fs+"px"); r.style.setProperty("--lh",S.lh);
+  r.dataset.theme=S.theme==="light"?"":S.theme;
+  $("rd").classList.toggle("vertical",S.dir==="v");
+  Array.prototype.forEach.call($("segTheme").children,function(b){b.classList.toggle("on",b.dataset.v===S.theme)});
+  Array.prototype.forEach.call($("segDir").children,function(b){b.classList.toggle("on",b.dataset.v===S.dir)});
+  $("lh").value=S.lh; $("rate").value=S.rate;
+  lsSet(KEY_SET,S);
+}
+function openBook(id){
+  cur=books.filter(function(b){return b.id===id})[0]; if(!cur) return;
+  var p=pos[id]||{ch:0,frac:0,read:[]};
+  $("lib").style.display="none"; $("rd").style.display="flex";
+  $("bBack").style.display=""; $("bToc").style.display="";
+  $("ttl").textContent=cur.title;
+  showChapter(Math.min(p.ch||0,cur.chapters.length-1),p.frac||0);
+}
+function closeBook(){
+  stopSpeak(); savePos();
+  cur=null; $("rd").style.display="none"; $("lib").style.display="";
+  $("bBack").style.display="none"; $("bToc").style.display="none"; $("ttl").textContent="よむ";
+  renderShelf();
+}
+function getFrac(){
+  var s=$("scroll"), max;
+  if(S.dir==="v"){max=s.scrollWidth-s.clientWidth; return max>0?Math.min(1,Math.abs(s.scrollLeft)/max):0}
+  max=s.scrollHeight-s.clientHeight; return max>0?Math.min(1,s.scrollTop/max):0;
+}
+function setFrac(f){
+  var s=$("scroll"), max;
+  if(S.dir==="v"){max=s.scrollWidth-s.clientWidth; s.scrollLeft=-(f*max)}
+  else{max=s.scrollHeight-s.clientHeight; s.scrollTop=f*max}
+}
+function savePos(){
+  if(!cur) return;
+  var p=pos[cur.id]||(pos[cur.id]={ch:0,frac:0,read:[]});
+  p.ch=chIdx; p.frac=getFrac();
+  if(p.frac>0.97 && p.read.indexOf(chIdx)<0) p.read.push(chIdx);
+  lsSet(KEY_POS,pos);
+}
+function showChapter(i,frac){
+  stopSpeak();
+  chIdx=i; var c=cur.chapters[i], a=$("art"); a.innerHTML="";
+  if(c.layer==="old"||/^古い層/.test(c.title)){var t=document.createElement("div");t.className="tag";t.textContent="古い層";a.appendChild(t)}
+  var h=document.createElement("h2"); h.textContent=c.title.replace(/^古い層[\s　]*/,""); a.appendChild(h);
+  c.paragraphs.forEach(function(p){
+    var e=document.createElement("p"); e.textContent=p;
+    if(/^[「『（(]/.test(p)) e.className="d";
+    a.appendChild(e);
+  });
+  $("pgtxt").textContent=(i+1)+" / "+cur.chapters.length+"　"+c.title.replace(/[\s　].*$/,"");
+  applySettings();
+  requestAnimationFrame(function(){ setFrac(frac||0); updateBar(); });
+  $("bPrev").style.visibility=i>0?"visible":"hidden";
+  $("bNext").style.visibility=i<cur.chapters.length-1?"visible":"hidden";
+  savePos();
+}
+function updateBar(){ $("pgbar").style.width=Math.round(getFrac()*100)+"%" }
+var tmr=null;
+$("scroll").addEventListener("scroll",function(){updateBar(); clearTimeout(tmr); tmr=setTimeout(savePos,400)},{passive:true});
+$("bPrev").onclick=function(){ if(chIdx>0){savePos();showChapter(chIdx-1,0)} };
+$("bNext").onclick=function(){ if(chIdx<cur.chapters.length-1){var p=pos[cur.id];if(p&&p.read.indexOf(chIdx)<0)p.read.push(chIdx);showChapter(chIdx+1,0)} };
+$("bBack").onclick=closeBook;
+
+/* ---------- toc & settings ---------- */
+function openSheet(id){$(id).classList.add("on")}
+function closeSheets(){["shToc","shSet"].forEach(function(i){$(i).classList.remove("on")})}
+["shToc","shSet"].forEach(function(id){$(id).addEventListener("click",function(e){if(e.target===this)closeSheets()})});
+$("bToc").onclick=function(){
+  var t=$("toc"); t.innerHTML=""; var p=pos[cur.id]||{read:[]};
+  cur.chapters.forEach(function(c,i){
+    var b=document.createElement("button"); if(i===chIdx) b.className="cur";
+    var old=c.layer==="old"||/^古い層/.test(c.title);
+    b.innerHTML=(old?"<span class='k'>古い層</span>":"")+"<span class='tt'></span><span class='ck'></span>";
+    b.querySelector(".tt").textContent=c.title.replace(/^古い層[\s　]*/,"");
+    b.querySelector(".ck").textContent=p.read&&p.read.indexOf(i)>=0?"読了":"";
+    b.onclick=function(){closeSheets();savePos();showChapter(i,0)};
+    t.appendChild(b);
+  });
+  openSheet("shToc");
+};
+$("bSet").onclick=function(){applySettings();openSheet("shSet")};
+$("fMinus").onclick=function(){reflow(function(){S.fs=Math.max(13,S.fs-1)})};
+$("fPlus").onclick=function(){reflow(function(){S.fs=Math.min(30,S.fs+1)})};
+$("lh").oninput=function(){reflow(function(){S.lh=parseFloat($("lh").value)})};
+$("rate").oninput=function(){S.rate=parseFloat($("rate").value);lsSet(KEY_SET,S)};
+$("segTheme").onclick=function(e){var v=e.target.dataset&&e.target.dataset.v; if(v){S.theme=v;applySettings()}};
+$("segDir").onclick=function(e){var v=e.target.dataset&&e.target.dataset.v; if(v&&v!==S.dir){reflow(function(){S.dir=v})}};
+function reflow(fn){
+  var f=cur?getFrac():0; fn(); applySettings();
+  if(cur) requestAnimationFrame(function(){setFrac(f);updateBar()});
+}
+$("bDel").onclick=function(){
+  if(!cur||!confirm("「"+cur.title+"」を本棚から消します。よろしいですか？（元のJSONファイルは消えません）")) return;
+  books=books.filter(function(b){return b.id!==cur.id}); delete pos[cur.id];
+  lsSet(KEY_BOOKS,books); lsSet(KEY_POS,pos); closeSheets(); cur=null; closeBook();
+};
+
+/* ---------- read aloud ---------- */
+function stopSpeak(){
+  speaking=false; spToken++;
+  try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}
+  $("bSpeak").textContent="▶ 声";
+  var h=document.querySelector("article p.hl"); if(h) h.classList.remove("hl");
+}
+function speakFrom(i){
+  var ps=$("art").querySelectorAll("p"), tok=++spToken;
+  if(i>=ps.length){ stopSpeak(); if(chIdx<cur.chapters.length-1){showChapter(chIdx+1,0);startSpeak()} return; }
+  spIdx=i;
+  var old=document.querySelector("article p.hl"); if(old) old.classList.remove("hl");
+  ps[i].classList.add("hl"); ps[i].scrollIntoView({block:"center",inline:"center",behavior:"smooth"});
+  var u=new SpeechSynthesisUtterance(ps[i].textContent);
+  u.lang="ja-JP"; u.rate=S.rate;
+  u.onend=function(){ if(speaking&&tok===spToken) speakFrom(i+1) };
+  u.onerror=function(){ if(tok===spToken) stopSpeak() };
+  speechSynthesis.speak(u);
+}
+function startSpeak(){
+  if(!("speechSynthesis" in window)){alert("この端末では読み上げが使えません");return}
+  speaking=true; $("bSpeak").textContent="■ 止める"; speakFrom(0);
+}
+$("bSpeak").onclick=function(){ if(speaking) stopSpeak(); else startSpeak() };
+
+/* ---------- loading JSON ---------- */
+function handleText(txt){
+  try{ var b=addBook(JSON.parse(txt)); openBook(b.id) }
+  catch(e){ alert("読み込めませんでした：\n"+e.message) }
+}
+$("file").onchange=function(){
+  var f=this.files[0]; if(!f) return;
+  var r=new FileReader(); r.onload=function(){handleText(r.result)}; r.readAsText(f,"utf-8"); this.value="";
+};
+var dz=$("drop");
+["dragenter","dragover"].forEach(function(ev){dz.addEventListener(ev,function(e){e.preventDefault();dz.classList.add("on")})});
+["dragleave","drop"].forEach(function(ev){dz.addEventListener(ev,function(e){e.preventDefault();dz.classList.remove("on")})});
+dz.addEventListener("drop",function(e){
+  var f=e.dataTransfer&&e.dataTransfer.files[0]; if(!f) return;
+  var r=new FileReader(); r.onload=function(){handleText(r.result)}; r.readAsText(f,"utf-8");
+});
+$("bPaste").onclick=function(){$("paste").style.display="block";$("bPasteGo").style.display="inline-block";$("paste").focus()};
+$("bPasteGo").onclick=function(){var t=$("paste").value.trim(); if(t){handleText(t);$("paste").value=""}};
+
+/* ?json=<url> で読み込み（同じ場所に置いたJSON用） */
+(function(){
+  var q=new URLSearchParams(location.search).get("json");
+  if(q){ fetch(q).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text()}).then(handleText).catch(function(e){alert("URLから読めませんでした："+e.message)}) }
+})();
+document.addEventListener("visibilitychange",function(){if(document.hidden)savePos()});
+window.addEventListener("pagehide",savePos);
+applySettings(); renderShelf();
+</script>
+</body>
+</html>
