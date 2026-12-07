@@ -447,11 +447,58 @@ mark.hl { border-radius:2px; padding:0 1px; }
 #readerLibrary .reader-import-zone > button { min-height:44px; padding:9px 12px; border:1px solid #c7c7cc; border-radius:10px; background:var(--card-bg,#fff); color:inherit; font-size:14px; }
 #readerLibrary .reader-import-zone textarea { display:block; width:100%; min-height:120px; margin-top:10px; padding:10px; border:1px solid #c7c7cc; border-radius:10px; background:var(--card-bg,#fff); color:inherit; font:inherit; font-size:14px; line-height:1.5; user-select:text; }
 #readerLibrary .reader-status { min-height:1.5em; color:var(--text-secondary,#6c6c70); font-size:13px; }
-#readerLibrary .reader-book-card { margin:10px 0; padding:12px; border:1px solid rgba(127,127,127,.45); border-radius:14px; background:rgba(127,127,127,.06); }
-#readerLibrary .reader-book-card h3 { margin:0; font-size:17px; }
-#readerLibrary .reader-book-card p { margin:4px 0; color:var(--text-secondary,#6c6c70); font-size:13px; line-height:1.5; }
+#readerLibrary .reader-book-card { display:block; width:100%; margin:10px 0; padding:12px; border:1px solid rgba(127,127,127,.45); border-radius:14px; background:rgba(127,127,127,.06); color:inherit; font:inherit; text-align:left; cursor:pointer; }
+#readerLibrary .reader-book-title { display:block; margin:0; font-size:17px; font-weight:700; }
+#readerLibrary .reader-book-details, #readerLibrary .reader-book-continuation { display:block; margin:4px 0; color:var(--text-secondary,#6c6c70); font-size:13px; line-height:1.5; }
 #readerLibrary .reader-progress { height:5px; margin-top:8px; overflow:hidden; border-radius:4px; background:rgba(127,127,127,.2); }
 #readerLibrary .reader-progress span { display:block; height:100%; background:var(--accent,#007aff); }
+.reader-app { --reader-bg:#fbfaf7; --reader-fg:#26231f; --reader-sub:#7a746b; --reader-line:#e4dfd5; --reader-card:#fff; --reader-accent:#8a5a2b; --reader-highlight:#fff1c9; position:fixed; inset:0; z-index:110; display:none; flex-direction:column; box-sizing:border-box; padding:env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); background:var(--reader-bg); color:var(--reader-fg); font-family:"Hiragino Mincho ProN","Yu Mincho",serif; }
+.reader-app.open { display:flex; }
+.reader-app[data-reader-theme="sepia"] { --reader-bg:#f2e8d3; --reader-fg:#3b3226; --reader-sub:#85765f; --reader-line:#dccfb4; --reader-card:#f8f0de; --reader-accent:#7a4a1c; --reader-highlight:#ecd9a6; }
+.reader-app[data-reader-theme="dark"] { --reader-bg:#16140f; --reader-fg:#d9d3c7; --reader-sub:#8d8678; --reader-line:#2b2820; --reader-card:#1f1c16; --reader-accent:#d9a066; --reader-highlight:#3a3220; }
+.reader-app, .reader-app * { box-sizing:border-box; }
+.reader-app [hidden] { display:none !important; }
+.reader-app button { min-width:44px; min-height:44px; padding:7px 10px; border:1px solid var(--reader-line); border-radius:10px; background:var(--reader-card); color:var(--reader-fg); font:14px -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif; cursor:pointer; }
+.reader-app button:disabled { opacity:.4; cursor:default; }
+.reader-app button:focus-visible { outline:3px solid var(--reader-accent); outline-offset:2px; }
+.reader-bar { display:flex; align-items:center; gap:5px; min-height:52px; padding:4px 8px; border-bottom:1px solid var(--reader-line); background:var(--reader-bg); font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif; }
+.reader-bar h2 { flex:1; min-width:0; margin:0; overflow:hidden; text-align:center; text-overflow:ellipsis; white-space:nowrap; font-size:15px; font-weight:600; }
+.reader-scroll { flex:1; min-height:0; overflow:auto; -webkit-overflow-scrolling:touch; }
+.reader-article { max-width:38em; margin:0 auto; padding:20px 22px 40px; font-size:var(--reader-font-size,18px); line-height:var(--reader-line-height,2); user-select:text; -webkit-user-select:text; }
+.reader-article h3 { margin:.4em 0 1.4em; font-size:1.15em; line-height:1.6; }
+.reader-old-badge { display:inline-block; margin-bottom:10px; padding:3px 8px; border:1px solid var(--reader-accent); border-radius:999px; color:var(--reader-accent); font:12px/1 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif; letter-spacing:.05em; }
+.reader-paragraph { margin:0; text-align:justify; text-indent:1em; word-break:break-all; line-break:strict; }
+.reader-paragraph + .reader-paragraph { margin-top:.5em; }
+.reader-paragraph.is-speaking { border-radius:3px; background:var(--reader-highlight); }
+.reader-footer { display:flex; align-items:center; gap:8px; padding:6px 8px; border-top:1px solid var(--reader-line); background:var(--reader-bg); font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif; }
+.reader-page { flex:1; min-width:0; text-align:center; color:var(--reader-sub); font-size:12px; }
+.reader-page-track { height:3px; margin-top:5px; overflow:hidden; border-radius:3px; background:var(--reader-line); }
+.reader-page-track span { display:block; height:100%; width:0; background:var(--reader-accent); }
+.reader-notice { position:absolute; z-index:2; top:calc(env(safe-area-inset-top, 0px) + 56px); left:12px; right:12px; padding:8px 12px; border-radius:10px; background:var(--reader-card); color:var(--reader-fg); box-shadow:0 2px 12px rgba(0,0,0,.2); font:13px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif; }
+.reader-notice:empty { display:none; }
+.reader-shade { position:absolute; inset:0; z-index:5; display:flex; align-items:flex-end; justify-content:center; padding:12px; background:rgba(0,0,0,.38); font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif; }
+.reader-dialog { width:min(100%,720px); max-height:88%; overflow:auto; padding:14px 16px calc(env(safe-area-inset-bottom, 0px) + 18px); border-radius:18px 18px 0 0; background:var(--reader-bg); color:var(--reader-fg); }
+.reader-dialog-head { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+.reader-dialog-head h3 { flex:1; margin:0; text-align:center; font-size:16px; }
+.reader-toc-row { display:flex; align-items:center; gap:8px; width:100%; min-height:48px; margin:0; padding:8px 4px !important; border:0 !important; border-bottom:1px solid var(--reader-line) !important; border-radius:0 !important; text-align:left; }
+.reader-toc-row.is-current { color:var(--reader-accent); font-weight:700; }
+.reader-toc-old { flex:none; padding:3px 7px; border:1px solid var(--reader-accent); border-radius:999px; color:var(--reader-accent); font-size:11px; }
+.reader-toc-title { flex:1; min-width:0; }
+.reader-toc-read { flex:none; color:var(--reader-sub); font-size:12px; }
+.reader-setting-row { display:flex; align-items:center; gap:8px; margin:12px 0; }
+.reader-setting-row > label { width:5.5em; flex:none; color:var(--reader-sub); font-size:13px; }
+.reader-setting-segment { display:flex; flex:1; overflow:hidden; border:1px solid var(--reader-line); border-radius:10px; }
+.reader-setting-segment button { flex:1; border:0; border-right:1px solid var(--reader-line); border-radius:0; }
+.reader-setting-segment button:last-child { border-right:0; }
+.reader-setting-segment button[aria-pressed="true"] { background:var(--reader-accent); color:#fff; }
+.reader-setting-row input[type="range"] { flex:1; min-width:0; }
+.reader-setting-value { min-width:3em; text-align:center; color:var(--reader-sub); font-size:13px; }
+.reader-delete-book { width:100%; margin-top:12px; color:#c62828 !important; }
+.reader-app[data-reader-writing="vertical"] .reader-scroll { overflow-x:auto; overflow-y:hidden; direction:rtl; }
+.reader-app[data-reader-writing="vertical"] .reader-article { max-width:none; height:100%; max-height:100%; margin:0; padding:24px 22px; writing-mode:vertical-rl; text-orientation:mixed; }
+.reader-app[data-reader-writing="vertical"] .reader-article h3 { margin:0 0 0 1.4em; }
+.reader-app[data-reader-writing="vertical"] .reader-paragraph { text-align:start; text-indent:1em; word-break:normal; }
+.reader-app[data-reader-writing="vertical"] .reader-paragraph + .reader-paragraph { margin-top:0; margin-right:1em; }
 </style>
   <script src="flow-render.js?v=2026-10-07a"></script>
   <script src="cluster-items.js?v=2026-10-08b"></script>
@@ -902,6 +949,39 @@ mark.hl { border-radius:2px; padding:0 1px; }
   <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><button type="button" id="tableClose">‹ 戻る</button><strong style="flex:1;text-align:center;">表（スライス）</strong><span style="width:56px;"></span></div>
   <div style="font-size:12px;line-height:1.5;color:#8e8e93;margin:0 0 8px;">📱 スライスの設定は<strong>この端末のみ</strong>に保存されます。</div>
   <div id="tableBody"></div>
+</div>
+<div id="readerApp" class="reader-app" data-reader-theme="light" data-reader-writing="horizontal" aria-hidden="true">
+  <header class="reader-bar">
+    <button type="button" data-reader-close>‹ 本棚</button>
+    <h2 id="readerBookTitle"></h2>
+    <button type="button" data-reader-toc>目次</button>
+    <button type="button" data-reader-settings aria-label="表示設定">Aa</button>
+  </header>
+  <main class="reader-scroll" id="readerScroll"><article class="reader-article" id="readerArticle"></article></main>
+  <div class="reader-notice" id="readerNotice" role="status" aria-live="polite"></div>
+  <footer class="reader-footer">
+    <button type="button" data-reader-prev aria-label="前の章">‹</button>
+    <div class="reader-page"><span id="readerPageText"></span><div class="reader-page-track"><span id="readerPageBar"></span></div></div>
+    <button type="button" data-reader-speech aria-pressed="false">▶ 読む</button>
+    <button type="button" data-reader-next aria-label="次の章">›</button>
+  </footer>
+  <div class="reader-shade" id="readerToc" hidden>
+    <section class="reader-dialog" role="dialog" aria-modal="true" aria-labelledby="readerTocHeading">
+      <div class="reader-dialog-head"><span></span><h3 id="readerTocHeading">目次</h3><button type="button" data-reader-toc-close>閉じる</button></div>
+      <div id="readerTocList"></div>
+    </section>
+  </div>
+  <div class="reader-shade" id="readerSettings" hidden>
+    <section class="reader-dialog" role="dialog" aria-modal="true" aria-labelledby="readerSettingsHeading">
+      <div class="reader-dialog-head"><span></span><h3 id="readerSettingsHeading">表示設定</h3><button type="button" data-reader-settings-close>閉じる</button></div>
+      <div class="reader-setting-row"><label>文字の大きさ</label><button type="button" data-reader-font="-1">A−</button><span class="reader-setting-value" id="readerFontValue"></span><button type="button" data-reader-font="1">A＋</button></div>
+      <div class="reader-setting-row"><label for="readerLineHeight">行の間</label><input id="readerLineHeight" type="range" min="1.5" max="2.6" step="0.1"><span class="reader-setting-value" id="readerLineHeightValue"></span></div>
+      <div class="reader-setting-row"><label>配色</label><div class="reader-setting-segment"><button type="button" data-reader-theme-option="light">白</button><button type="button" data-reader-theme-option="sepia">生成り</button><button type="button" data-reader-theme-option="dark">黒</button></div></div>
+      <div class="reader-setting-row"><label>書き方</label><div class="reader-setting-segment"><button type="button" data-reader-writing-option="horizontal">横書き</button><button type="button" data-reader-writing-option="vertical">縦書き</button></div></div>
+      <div class="reader-setting-row"><label for="readerSpeechRate">読み上げ速さ</label><input id="readerSpeechRate" type="range" min="0.7" max="1.6" step="0.1"><span class="reader-setting-value" id="readerSpeechRateValue"></span></div>
+      <button type="button" class="reader-delete-book" data-reader-delete>この本を本棚から削除</button>
+    </section>
+  </div>
 </div>
 <div class="overlay" id="menuOverlay"></div>
 <div class="action-sheet" id="menuSheet">
@@ -6494,13 +6574,53 @@ document.addEventListener('visibilitychange', () => {
   var DB_VERSION = 1;
   var BOOKS_STORE = 'books';
   var POS_KEY = 'reader.v1.pos';
+  var SETTINGS_KEY = 'reader.v1.settings';
   var dbPromise = null;
   var positionsCache = null;
+  var readerSettings = null;
+  var currentBook = null;
+  var currentChapter = 0;
+  var positionTimer = null;
+  var speechActive = false;
+  var speechRun = 0;
 
   function setMessage(message) {
-    var status = document.getElementById('readerImportStatus');
+    var app = document.getElementById('readerApp');
+    var status = app && app.classList.contains('open')
+      ? document.getElementById('readerNotice')
+      : document.getElementById('readerImportStatus');
     if (status) status.textContent = message;
     else if (typeof showToast === 'function') showToast(message);
+  }
+
+  function loadSettings() {
+    if (readerSettings) return readerSettings;
+    var stored = {};
+    try {
+      var value = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+      if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('保存データの形が違います');
+      stored = value;
+    } catch (error) {
+      setMessage('読書設定を読み込めませんでした。初期設定を使います。');
+    }
+    readerSettings = {
+      fontSize: Number.isFinite(stored.fontSize) ? Math.min(32, Math.max(13, stored.fontSize)) : 18,
+      lineHeight: Number.isFinite(stored.lineHeight) ? Math.min(2.6, Math.max(1.5, stored.lineHeight)) : 2,
+      theme: ['light', 'sepia', 'dark'].indexOf(stored.theme) >= 0 ? stored.theme : 'light',
+      writing: ['horizontal', 'vertical'].indexOf(stored.writing) >= 0 ? stored.writing : 'horizontal',
+      rate: Number.isFinite(stored.rate) ? Math.min(1.6, Math.max(0.7, stored.rate)) : 1
+    };
+    return readerSettings;
+  }
+
+  function saveSettings() {
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(loadSettings()));
+      return true;
+    } catch (error) {
+      setMessage('読書設定を保存できませんでした。端末の保存領域を確認してください。');
+      return false;
+    }
   }
 
   function localPositions() {
@@ -6573,6 +6693,20 @@ document.addEventListener('visibilitychange', () => {
     });
   }
 
+  async function deleteBookRecord(id) {
+    var db = await readerDb();
+    return new Promise(function (resolve, reject) {
+      var tx;
+      try {
+        tx = db.transaction(BOOKS_STORE, 'readwrite');
+        tx.objectStore(BOOKS_STORE).delete(id);
+      } catch (error) { reject(error); return; }
+      tx.oncomplete = function () { resolve(); };
+      tx.onerror = function () { reject(tx.error || new Error('本を削除できませんでした')); };
+      tx.onabort = function () { reject(tx.error || new Error('本の削除が中断されました')); };
+    });
+  }
+
   function normalizeBook(value) {
     var source = Array.isArray(value) ? { chapters: value } : value;
     if (!source || typeof source !== 'object' || Array.isArray(source)) throw new Error('JSONの一番外側は本の情報、または章の配列にしてください');
@@ -6617,7 +6751,7 @@ document.addEventListener('visibilitychange', () => {
   async function importText(text) {
     var value;
     try { value = JSON.parse(text); }
-    catch (error) { throw new Error('JSONの書き方を確認してください（' + error.message + '）'); }
+    catch (error) { throw new Error('JSONの形式が正しくありません。括弧・二重引用符・カンマを確認してください。'); }
     var book = normalizeBook(value);
     try { await putBook(book); }
     catch (error) { throw new Error(formatStorageError(error)); }
@@ -6666,14 +6800,21 @@ document.addEventListener('visibilitychange', () => {
         var characters = book.chapters.reduce(function (total, chapter) {
           return total + chapter.paragraphs.reduce(function (chapterTotal, paragraph) { return chapterTotal + paragraph.length; }, 0);
         }, 0);
-        var card = document.createElement('article');
+        var card = document.createElement('button');
         card.className = 'reader-book-card';
-        var heading = document.createElement('h3');
+        card.type = 'button';
+        card.dataset.readerOpen = book.id;
+        var heading = document.createElement('span');
+        heading.className = 'reader-book-title';
         heading.textContent = book.title + (book.subtitle ? '　' + book.subtitle : '');
-        var details = document.createElement('p');
+        var details = document.createElement('span');
+        details.className = 'reader-book-details';
         details.textContent = book.chapters.length + '章・約' + (Math.round(characters / 1000) / 10) + '万字・約' + Math.max(1, Math.round(characters / 500)) + '分';
-        var continuation = document.createElement('p');
-        continuation.textContent = position ? '続きは「' + book.chapters[current].title + '」から' : '未読';
+        var continuation = document.createElement('span');
+        continuation.className = 'reader-book-continuation';
+        continuation.textContent = readSet.size === book.chapters.length
+          ? '読了'
+          : position ? '続きは「' + book.chapters[current].title + '」から' : '未読';
         var bar = document.createElement('div');
         bar.className = 'reader-progress';
         bar.setAttribute('role', 'progressbar');
@@ -6691,9 +6832,362 @@ document.addEventListener('visibilitychange', () => {
     }
   }
 
+  function isOldChapter(chapter) {
+    return chapter.layer === 'old' || /^古い層/.test(chapter.title);
+  }
+
+  function readerGetFraction() {
+    var scroller = document.getElementById('readerScroll');
+    if (!scroller) return 0;
+    var max = loadSettings().writing === 'vertical'
+      ? scroller.scrollWidth - scroller.clientWidth
+      : scroller.scrollHeight - scroller.clientHeight;
+    if (max <= 0) return 0;
+    return Math.max(0, Math.min(1, Math.abs(loadSettings().writing === 'vertical' ? scroller.scrollLeft : scroller.scrollTop) / max));
+  }
+
+  function readerSetFraction(fraction) {
+    var scroller = document.getElementById('readerScroll');
+    if (!scroller) return;
+    var value = Math.max(0, Math.min(1, Number(fraction) || 0));
+    if (loadSettings().writing === 'vertical') {
+      var maxX = scroller.scrollWidth - scroller.clientWidth;
+      scroller.scrollLeft = -value * Math.max(0, maxX);
+    } else {
+      var maxY = scroller.scrollHeight - scroller.clientHeight;
+      scroller.scrollTop = value * Math.max(0, maxY);
+    }
+    updateReaderProgress();
+  }
+
+  function updateReaderProgress() {
+    var bar = document.getElementById('readerPageBar');
+    var label = document.getElementById('readerPageText');
+    if (bar) bar.style.width = Math.round(readerGetFraction() * 100) + '%';
+    if (label && currentBook) label.textContent = (currentChapter + 1) + ' / ' + currentBook.chapters.length + '章　' + currentBook.chapters[currentChapter].title;
+  }
+
+  function savePosition() {
+    if (!currentBook) return true;
+    var positions = localPositions();
+    var position = positions[currentBook.id];
+    if (!position || typeof position !== 'object' || Array.isArray(position)) position = { read: [] };
+    if (!Array.isArray(position.read)) position.read = [];
+    position.ch = currentChapter;
+    position.frac = readerGetFraction();
+    if (position.frac >= 0.98 && position.read.indexOf(currentChapter) < 0) position.read.push(currentChapter);
+    positions[currentBook.id] = position;
+    positionsCache = positions;
+    try {
+      localStorage.setItem(POS_KEY, JSON.stringify(positions));
+      return true;
+    } catch (error) {
+      setMessage('読書位置を保存できませんでした。端末の保存領域を確認してください。');
+      return false;
+    }
+  }
+
+  function markCurrentChapterRead() {
+    if (!currentBook) return;
+    var positions = localPositions();
+    var position = positions[currentBook.id];
+    if (!position || typeof position !== 'object' || Array.isArray(position)) position = { read: [] };
+    if (!Array.isArray(position.read)) position.read = [];
+    if (position.read.indexOf(currentChapter) < 0) position.read.push(currentChapter);
+    positions[currentBook.id] = position;
+    positionsCache = positions;
+    try { localStorage.setItem(POS_KEY, JSON.stringify(positions)); }
+    catch (error) { setMessage('読了を保存できませんでした。端末の保存領域を確認してください。'); }
+  }
+
+  function applyReaderSettings() {
+    var settings = loadSettings();
+    var app = document.getElementById('readerApp');
+    app.dataset.readerTheme = settings.theme;
+    app.dataset.readerWriting = settings.writing;
+    app.style.setProperty('--reader-font-size', settings.fontSize + 'px');
+    app.style.setProperty('--reader-line-height', String(settings.lineHeight));
+    document.getElementById('readerFontValue').textContent = settings.fontSize + 'px';
+    document.getElementById('readerLineHeight').value = String(settings.lineHeight);
+    document.getElementById('readerLineHeightValue').textContent = settings.lineHeight.toFixed(1);
+    document.getElementById('readerSpeechRate').value = String(settings.rate);
+    document.getElementById('readerSpeechRateValue').textContent = settings.rate.toFixed(1) + 'x';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-reader-theme-option]'), function (button) {
+      button.setAttribute('aria-pressed', String(button.dataset.readerThemeOption === settings.theme));
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-reader-writing-option]'), function (button) {
+      button.setAttribute('aria-pressed', String(button.dataset.readerWritingOption === settings.writing));
+    });
+  }
+
+  function showChapter(index, fraction) {
+    if (!currentBook || index < 0 || index >= currentBook.chapters.length) return;
+    currentChapter = index;
+    var chapter = currentBook.chapters[index];
+    var article = document.getElementById('readerArticle');
+    article.replaceChildren();
+    if (isOldChapter(chapter)) {
+      var badge = document.createElement('span');
+      badge.className = 'reader-old-badge';
+      badge.textContent = '古い層';
+      article.appendChild(badge);
+    }
+    var heading = document.createElement('h3');
+    heading.textContent = chapter.title.replace(/^古い層[\s\u3000]*/, '') || chapter.title;
+    article.appendChild(heading);
+    chapter.paragraphs.forEach(function (text) {
+      var paragraph = document.createElement('p');
+      paragraph.className = 'reader-paragraph';
+      paragraph.textContent = text;
+      article.appendChild(paragraph);
+    });
+    document.getElementById('readerBookTitle').textContent = currentBook.title;
+    document.querySelector('[data-reader-prev]').disabled = index === 0;
+    document.querySelector('[data-reader-next]').disabled = index === currentBook.chapters.length - 1;
+    applyReaderSettings();
+    requestAnimationFrame(function () {
+      readerSetFraction(fraction);
+      updateReaderProgress();
+    });
+  }
+
+  function setSpeechButton(active) {
+    var button = document.querySelector('[data-reader-speech]');
+    button.textContent = active ? '■ 停止' : '▶ 読む';
+    button.setAttribute('aria-pressed', String(active));
+  }
+
+  function stopSpeech() {
+    speechActive = false;
+    speechRun++;
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    var highlighted = document.querySelector('#readerArticle .reader-paragraph.is-speaking');
+    if (highlighted) highlighted.classList.remove('is-speaking');
+    setSpeechButton(false);
+  }
+
+  function speakParagraph(index, run) {
+    if (!speechActive || run !== speechRun || !currentBook) return;
+    var paragraphs = document.querySelectorAll('#readerArticle .reader-paragraph');
+    if (index >= paragraphs.length) {
+      markCurrentChapterRead();
+      savePosition();
+      if (currentChapter + 1 < currentBook.chapters.length) {
+        showChapter(currentChapter + 1, 0);
+        speakParagraph(0, run);
+      } else {
+        stopSpeech();
+      }
+      return;
+    }
+    var paragraph = paragraphs[index];
+    paragraph.classList.add('is-speaking');
+    paragraph.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
+    var utterance = new window.SpeechSynthesisUtterance(paragraph.textContent || '');
+    utterance.lang = 'ja-JP';
+    utterance.rate = loadSettings().rate;
+    utterance.onend = function () {
+      if (!speechActive || run !== speechRun) return;
+      paragraph.classList.remove('is-speaking');
+      speakParagraph(index + 1, run);
+    };
+    utterance.onerror = function (event) {
+      if (!speechActive || run !== speechRun) return;
+      stopSpeech();
+      setMessage('読み上げを続けられませんでした。端末の音声設定を確認してください。');
+      console.error('読書の読み上げに失敗しました:', event.error);
+    };
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function toggleSpeech() {
+    if (speechActive) { stopSpeech(); return; }
+    if (!window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== 'function') {
+      setMessage('この端末では読み上げを利用できません。');
+      return;
+    }
+    window.speechSynthesis.cancel();
+    speechActive = true;
+    var run = ++speechRun;
+    setSpeechButton(true);
+    speakParagraph(0, run);
+  }
+
+  async function openReader(id) {
+    if (speechActive) stopSpeech();
+    var books;
+    try { books = await getBooks(); }
+    catch (error) { setMessage('本を開けませんでした：' + ((error && error.message) || String(error))); return; }
+    currentBook = books.find(function (book) { return book.id === id; });
+    if (!currentBook) { setMessage('本が見つかりません。取り込み直してください。'); return; }
+    var app = document.getElementById('readerApp');
+    document.getElementById('readerNotice').textContent = '';
+    app.setAttribute('aria-hidden', 'false');
+    app.classList.add('open');
+    var position = localPositions()[id];
+    currentChapter = position && Number.isInteger(position.ch)
+      ? Math.min(Math.max(position.ch, 0), currentBook.chapters.length - 1)
+      : 0;
+    var fraction = position && Number.isFinite(position.frac) ? Math.max(0, Math.min(1, position.frac)) : 0;
+    showChapter(currentChapter, fraction);
+  }
+
+  function closeReader(skipSave) {
+    if (!currentBook) return;
+    if (speechActive) stopSpeech();
+    var saved = skipSave || savePosition();
+    currentBook = null;
+    clearTimeout(positionTimer);
+    document.getElementById('readerToc').hidden = true;
+    document.getElementById('readerSettings').hidden = true;
+    var app = document.getElementById('readerApp');
+    app.classList.remove('open');
+    app.setAttribute('aria-hidden', 'true');
+    renderLibrary();
+    if (!saved) setMessage('読書位置を保存できませんでした。端末の保存領域を確認してください。');
+  }
+
+  function openToc() {
+    if (!currentBook) return;
+    var list = document.getElementById('readerTocList');
+    list.replaceChildren();
+    var position = localPositions()[currentBook.id] || {};
+    var read = Array.isArray(position.read) ? position.read : [];
+    currentBook.chapters.forEach(function (chapter, index) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'reader-toc-row' + (index === currentChapter ? ' is-current' : '');
+      button.dataset.readerChapter = String(index);
+      if (isOldChapter(chapter)) {
+        var old = document.createElement('span');
+        old.className = 'reader-toc-old';
+        old.textContent = '古い層';
+        button.appendChild(old);
+      }
+      var title = document.createElement('span');
+      title.className = 'reader-toc-title';
+      title.textContent = chapter.title.replace(/^古い層[\s\u3000]*/, '') || chapter.title;
+      var completion = document.createElement('span');
+      completion.className = 'reader-toc-read';
+      completion.textContent = read.indexOf(index) >= 0 ? '読了' : '';
+      button.append(title, completion);
+      list.appendChild(button);
+    });
+    document.getElementById('readerToc').hidden = false;
+  }
+
+  function closeReaderPanels() {
+    document.getElementById('readerToc').hidden = true;
+    document.getElementById('readerSettings').hidden = true;
+  }
+
+  function reflowReader(change) {
+    var fraction = currentBook ? readerGetFraction() : 0;
+    change();
+    applyReaderSettings();
+    saveSettings();
+    if (currentBook) requestAnimationFrame(function () { readerSetFraction(fraction); });
+  }
+
+  async function removeCurrentBook() {
+    if (!currentBook || !window.confirm('「' + currentBook.title + '」を本棚から削除しますか？')) return;
+    var id = currentBook.id;
+    try { await deleteBookRecord(id); }
+    catch (error) { setMessage('本を削除できませんでした：' + ((error && error.message) || String(error))); return; }
+    var positions = localPositions();
+    delete positions[id];
+    positionsCache = positions;
+    var positionSaved = true;
+    try { localStorage.setItem(POS_KEY, JSON.stringify(positions)); }
+    catch (error) { positionSaved = false; }
+    closeReader(true);
+    if (!positionSaved) setMessage('本は削除しましたが、読書位置の消去に失敗しました。');
+  }
+
+  function changeChapter(index, markRead) {
+    if (!currentBook || index < 0 || index >= currentBook.chapters.length) return;
+    if (speechActive) stopSpeech();
+    savePosition();
+    if (markRead) markCurrentChapterRead();
+    showChapter(index, 0);
+  }
+
+  function changeSetting(mutator) {
+    reflowReader(function () { mutator(loadSettings()); });
+  }
+
+  var readerApp = document.getElementById('readerApp');
+  readerApp.addEventListener('click', function (event) {
+    var button = event.target.closest('button');
+    if (!button) return;
+    if (button.hasAttribute('data-reader-close')) { closeReader(); return; }
+    if (button.hasAttribute('data-reader-toc')) { openToc(); return; }
+    if (button.hasAttribute('data-reader-settings')) {
+      applyReaderSettings();
+      document.getElementById('readerSettings').hidden = false;
+      return;
+    }
+    if (button.hasAttribute('data-reader-toc-close') || button.hasAttribute('data-reader-settings-close')) {
+      closeReaderPanels();
+      return;
+    }
+    if (button.dataset.readerChapter != null) {
+      var selectedChapter = Number(button.dataset.readerChapter);
+      closeReaderPanels();
+      changeChapter(selectedChapter, false);
+      return;
+    }
+    if (button.hasAttribute('data-reader-prev')) { changeChapter(currentChapter - 1, false); return; }
+    if (button.hasAttribute('data-reader-next')) { changeChapter(currentChapter + 1, true); return; }
+    if (button.hasAttribute('data-reader-speech')) { toggleSpeech(); return; }
+    if (button.dataset.readerFont) {
+      changeSetting(function (settings) { settings.fontSize = Math.min(32, Math.max(13, settings.fontSize + Number(button.dataset.readerFont))); });
+      return;
+    }
+    if (button.dataset.readerThemeOption) {
+      changeSetting(function (settings) { settings.theme = button.dataset.readerThemeOption; });
+      return;
+    }
+    if (button.dataset.readerWritingOption) {
+      changeSetting(function (settings) { settings.writing = button.dataset.readerWritingOption; });
+      return;
+    }
+    if (button.hasAttribute('data-reader-delete')) removeCurrentBook();
+  });
+  ['readerToc', 'readerSettings'].forEach(function (id) {
+    document.getElementById(id).addEventListener('click', function (event) {
+      if (event.target === this) this.hidden = true;
+    });
+  });
+  document.getElementById('readerLineHeight').addEventListener('input', function () {
+    changeSetting(function (settings) { settings.lineHeight = Number(document.getElementById('readerLineHeight').value); });
+  });
+  document.getElementById('readerSpeechRate').addEventListener('input', function () {
+    var settings = loadSettings();
+    settings.rate = Number(this.value);
+    document.getElementById('readerSpeechRateValue').textContent = settings.rate.toFixed(1) + 'x';
+    saveSettings();
+  });
+  document.getElementById('readerScroll').addEventListener('scroll', function () {
+    updateReaderProgress();
+    clearTimeout(positionTimer);
+    positionTimer = setTimeout(savePosition, 450);
+  }, { passive: true });
+  document.addEventListener('keydown', function (event) {
+    if (!readerApp.classList.contains('open') || event.key !== 'Escape') return;
+    if (!document.getElementById('readerToc').hidden || !document.getElementById('readerSettings').hidden) closeReaderPanels();
+    else closeReader();
+  });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) savePosition(); });
+  window.addEventListener('pagehide', savePosition);
+
   function handleLibraryClick(event) {
-    var button = event.target.closest('[data-reader-pick],[data-reader-paste-toggle],[data-reader-import]');
+    var button = event.target.closest('[data-reader-pick],[data-reader-paste-toggle],[data-reader-import],[data-reader-open]');
     if (!button) return false;
+    if (button.hasAttribute('data-reader-open')) {
+      openReader(button.dataset.readerOpen);
+      return true;
+    }
     if (button.hasAttribute('data-reader-pick')) {
       var fileInput = document.querySelector('#readerLibrary [data-reader-file]');
       if (fileInput) fileInput.click();
