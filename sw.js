@@ -1,7 +1,7 @@
 /* quick-ref / Service Worker (integrated hub activity UI injection) */
-const CACHE_VERSION = 'qr-cache-v33';
+const CACHE_VERSION = 'qr-cache-v36';
 const BASE_URL = self.registration.scope;
-const APP_SHELL = ['index.html','sw.js','hub-activity.js','hub-handoff.js','hub-ui.js','flow-render.js','cluster-items.js','manifest.json','shared/senders/flow-mind.js','shared/senders/flowchart-lab.js','shared/senders/creative-apps.js','shared/senders/security-apps.js','icon-192.png','icon-512.png'].map(path => new URL(path, BASE_URL).href);
+const APP_SHELL = ['index.html','sw.js','hub-activity.js','hub-handoff.js','hub-ui.js','flow-render.js','cluster-items.js','quick-ref__draft-lab.js','manifest.json','shared/senders/flow-mind.js','shared/senders/flowchart-lab.js','shared/senders/creative-apps.js','shared/senders/security-apps.js','icon-192.png','icon-512.png'].map(path => new URL(path, BASE_URL).href);
 const CACHE_WHITELIST = [CACHE_VERSION];
 const INJECT='\n<script src="./hub-activity.js"></script><script src="./hub-handoff.js"></script><script src="./hub-ui.js"></script>\n';
 async function instrument(res){const text=await res.text();return new Response(text.replace(/<\/body>/i,INJECT+'</body>'),{status:res.status,statusText:res.statusText,headers:res.headers})}
