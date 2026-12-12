@@ -12,6 +12,7 @@
     var o = {};
     try { o = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { o = {}; }
     if (!Array.isArray(o.clips)) o.clips = [];
+    if (!Array.isArray(o.later)) o.later = [];
     if (!o.pref || typeof o.pref !== 'object') o.pref = {};
     return o;
   }
@@ -47,6 +48,7 @@
     '#rpPanel .rp-head{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--reader-line,#ddd)}',
     '#rpPanel .rp-head b{flex:1;font-size:15px}',
     '#rpPanel .rp-tabs{display:flex;gap:6px;padding:6px 8px;border-bottom:1px solid var(--reader-line,#ddd);overflow-x:auto}',
+    '#rpPanel .rp-tabs button{white-space:nowrap;flex:none}',
     '#rpPanel .rp-tabs button[aria-pressed="true"],#rpPanel .rp-seg button[aria-pressed="true"]{background:var(--reader-accent,#8a5a2b);color:#fff}',
     '#rpPanel .rp-body{flex:1;overflow:auto;padding:10px 12px calc(env(safe-area-inset-bottom,0px) + 24px);-webkit-overflow-scrolling:touch}',
     '#rpPanel .rp-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}',
@@ -63,6 +65,9 @@
     '#rpPanel .rp-full p{margin:.4em 0;overflow-wrap:anywhere}',
     '#rpPanel .rp-hit{background:var(--reader-highlight,#fff1c9);border-radius:3px}',
     '#rpSel{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 76px);transform:translateX(-50%);z-index:60;min-height:44px;padding:8px 18px;border:0;border-radius:99px;background:var(--reader-accent,#8a5a2b);color:#fff;font:600 15px -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3)}',
+    '#rpPanel button.rp-main{background:var(--reader-accent,#8a5a2b);color:#fff;border-color:var(--reader-accent,#8a5a2b);font-weight:700}',
+    '#rpPanel .rp-guide{border-color:var(--reader-accent,#8a5a2b);background:var(--reader-highlight,#fff1c9)}',
+    '#rpPanel button{min-height:44px}',
     '#rpSel[hidden]{display:none}',
     '#rpToast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translateX(-50%);z-index:70;max-width:86%;padding:8px 14px;border-radius:10px;background:rgba(30,30,30,.92);color:#fff;font:13px/1.5 -apple-system,sans-serif}',
     '#rpToast[hidden]{display:none}',
@@ -229,7 +234,7 @@
   var panel = el('div', { id: 'rpPanel', hidden: true, role: 'dialog', 'aria-label': '読書ツール' });
   app.appendChild(panel);
   var tab = 'clips', scopeAll = false;
-  var TABS = [['clips', '✂ 抜き出し'], ['find', '🔍 検索'], ['full', '📄 全文'], ['view', 'Aa 表示']];
+  var TABS = [['clips', '✂ 抜き出し'], ['later', '🔖 あとで読む'], ['find', '🔍 検索'], ['full', '📄 全文'], ['view', 'Aa 表示']];
   function openPanel(t) { if (t) tab = t; panel.hidden = false; renderPanel(); }
   function closePanel() { panel.hidden = true; app.classList.remove('rp-pick'); }
   function renderPanel() {
@@ -241,6 +246,7 @@
     var body = el('div', { class: 'rp-body', id: 'rpBody' });
     panel.appendChild(body);
     if (tab === 'clips') renderClips(body);
+    else if (tab === 'later') renderLater(body);
     else if (tab === 'find') renderFind(body);
     else if (tab === 'full') renderFull(body);
     else renderView(body);
@@ -264,7 +270,15 @@
   function renderClips(body) {
     var bt = bookTitle(), list = scopeAll ? S.clips.slice() : clipsFor(bt);
     list.sort(function (a, b) { return a.bt === b.bt ? (a.ci - b.ci) || (a.at - b.at) : a.bt < b.bt ? -1 : 1; });
-    body.appendChild(el('p', { class: 'rp-meta', text: '文章を選ぶと「✂ 抜き出す」が出ます。選びにくいときは、下の「段落タップ」をオンにして、段落をタップします。' }));
+    if (!S.pref.seen) {
+      body.appendChild(el('div', { class: 'rp-card rp-guide' }, [
+        el('p', { class: 'rp-q', style: 'font-weight:700', text: 'はじめての方へ：3つだけ覚えれば使えます' }),
+        el('p', { class: 'rp-q', text: '① 本文の文章を指で選ぶ → 下に出る「✂ 抜き出す」を押す。' }),
+        el('p', { class: 'rp-q', text: '② 続きは明日読む、と思ったら 🔖 あとで読む の「今の場所に印を付ける」を押す。' }),
+        el('p', { class: 'rp-q', text: '③ 抜き出した文は、この画面の「1文ずつ別のメモに」で quick-ref のメモになります。' }),
+        el('div', { class: 'rp-row' }, [el('button', { type: 'button', text: 'わかった（この説明を閉じる）', onclick: function () { S.pref.seen = 1; save(); renderPanel(); } })])]));
+    }
+    body.appendChild(el('p', { class: 'rp-meta', text: '文章を選ぶと「✂ 抜き出す」が出ます。選びにくいときは、下の「段落タップで抜き出す」を押して、段落をタップします。' }));
     body.appendChild(el('div', { class: 'rp-row' }, [
       el('button', { type: 'button', text: '段落タップで抜き出す', onclick: function () { app.classList.add('rp-pick'); panel.hidden = true; toast('段落をタップ。もう一度タップで外せます。✂ で終了'); showPickDone(); } }),
       el('div', { class: 'rp-seg' }, [
@@ -274,8 +288,10 @@
     body.appendChild(el('div', { class: 'rp-row' }, [
       el('button', { type: 'button', text: 'コピー', disabled: !list.length, onclick: function () { var t = clipsMarkdown(bt); if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast('コピーしました'); }, function () { toast('コピーできませんでした'); }); else toast('この端末ではコピーできません'); } }),
       el('button', { type: 'button', text: 'Markdownで保存', disabled: !list.length, onclick: function () { download('抜き出し_' + (scopeAll ? 'すべて' : bt) + '.md', clipsMarkdown(bt)); } }),
-      el('button', { type: 'button', text: 'メモにする', disabled: !list.length, onclick: function () { toMemo(bt); } })
+      el('button', { type: 'button', text: 'まとめて1件のメモに', disabled: !list.length, onclick: function () { toMemo(bt); } }),
+      el('button', { type: 'button', text: '1文ずつ別のメモに', class: 'rp-main', disabled: !list.length, onclick: function () { sentenceMemos(list); } })
     ]));
+    body.appendChild(el('p', { class: 'rp-meta', text: '「1文ずつ別のメモに」：抜き出した文章を、。！？で区切り、1文を1件のメモにします（タグ：抜き出し・本の題名）。同じ文は、もう一度押しても増えません。' }));
     if (!list.length) body.appendChild(el('p', { class: 'rp-meta', text: 'まだ抜き出しはありません。' }));
     list.forEach(function (c) {
       var ta = el('textarea', { placeholder: 'ひとことメモ（任意）', 'aria-label': 'メモ' }); ta.value = c.n || '';
@@ -286,6 +302,7 @@
         el('div', { class: 'rp-row' }, [
           el('button', { type: 'button', text: 'コピー', onclick: function () { if (navigator.clipboard) navigator.clipboard.writeText(c.t).then(function () { toast('コピーしました'); }); } }),
           el('button', { type: 'button', text: '本文へ', disabled: c.bt !== bt, onclick: function () { jump(c.ci, c.t.split('\n')[0]); } }),
+          el('button', { type: 'button', text: '🔖 あとで', onclick: function () { addLater(c.bt, c.ci, c.ct, c.t.split('\n')[0]); renderPanel(); } }),
           el('button', { type: 'button', text: '削除', onclick: function () { removeClip(c.id); renderPanel(); } })])
       ]));
     });
@@ -304,6 +321,67 @@
     var item = { id: 'clips-' + (scopeAll ? 'all' : bt.replace(/[^\w぀-ヿ一-鿿]+/g, '_').slice(0, 40)), title: ('✂ 抜き出し：' + (scopeAll ? 'すべての本' : bt)).slice(0, 60),
       tags: ['抜き出し'], url: '', sensitive: false, body: esc(md).replace(/\n/g, '<br>'), fields: [], encBody: null, encFields: null, createdAt: now, updatedAt: now };
     Promise.resolve(dbPut(item)).then(function () { return typeof reload === 'function' ? reload() : null; }).then(function () { toast('メモに登録しました（' + list.length + '件）'); }, function () { toast('登録できませんでした'); });
+  }
+
+  /* one memo per sentence */
+  function sentences(t) {
+    var out = [];
+    String(t).split(/\n+/).forEach(function (line) {
+      (line.match(/[^。！？!?]+[。！？!?]?[」』）)]?/g) || []).forEach(function (s) { s = s.trim(); if (s.length >= 4) out.push(s); });
+    });
+    return out;
+  }
+  function slug(s) { var h = 5381, i; s = String(s); for (i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+  function sentenceMemos(list) {
+    if (typeof dbPut !== 'function') { toast('メモ登録は quick-ref の画面で使えます'); return; }
+    var jobs = [], now = Date.now();
+    list.forEach(function (c) {
+      sentences(c.t).forEach(function (s) {
+        var body = esc(s) + '<br><br>出典：' + esc(c.bt + ' / ' + stripOld(c.ct)) + (c.n ? '<br>ひとこと：' + esc(c.n) : '');
+        jobs.push({ id: 'clip-' + slug(c.bt + '|' + s), title: ('✂ ' + s).slice(0, 60), tags: ['抜き出し', c.bt.slice(0, 30)], url: '', sensitive: false, body: body, fields: [], encBody: null, encFields: null, createdAt: now, updatedAt: now });
+      });
+    });
+    if (!jobs.length) { toast('1文にできる文章がありません'); return; }
+    if (!confirm(jobs.length + '件のメモを登録します。よろしいですか？\n（同じ文は上書きされ、増えません）')) return;
+    jobs.reduce(function (p, it) { return p.then(function () { return dbPut(it); }); }, Promise.resolve())
+      .then(function () { return typeof reload === 'function' ? reload() : null; })
+      .then(function () { toast('メモに登録しました（' + jobs.length + '件）。メモ一覧のタグ「抜き出し」で見られます'); }, function () { toast('登録できませんでした'); });
+  }
+
+  /* read later */
+  function firstVisibleParagraph() {
+    var sc = $('#readerScroll'), r = sc ? sc.getBoundingClientRect() : { top: 0, bottom: innerHeight, left: 0, right: innerWidth }, ps = $$('#readerArticle .reader-paragraph'), i, q;
+    for (i = 0; i < ps.length; i++) { q = ps[i].getBoundingClientRect(); if (q.bottom > r.top + 8 && q.top < r.bottom && q.right > r.left && q.left < r.right) return ps[i]; }
+    return ps[0] || null;
+  }
+  function addLater(bt, ci, ct, snip) {
+    snip = String(snip || '').trim().slice(0, 60);
+    if (S.later.some(function (x) { return x.bt === bt && x.ci === ci && x.s === snip; })) { toast('もう印が付いています'); return; }
+    S.later.push({ id: 'l' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36), bt: bt, ci: ci, ct: ct, s: snip, done: false, at: Date.now() });
+    save(); toast('🔖 あとで読む に入れました');
+  }
+  function renderLater(body) {
+    var bt = bookTitle();
+    body.appendChild(el('p', { class: 'rp-meta', text: '読みかけの場所や、あとで読み返したい場所に印を付けます。「読む」で、その場所に飛びます。' }));
+    body.appendChild(el('div', { class: 'rp-row' }, [el('button', { type: 'button', class: 'rp-main', text: '🔖 今の場所に印を付ける', onclick: function () {
+      getBook().then(function (b) {
+        var p = firstVisibleParagraph(), ci = b ? curChapterIndex(b) : 0;
+        if (!p) { toast('本文の場所が見つかりませんでした'); return; }
+        addLater(bt, ci, chapTitleShown(), p.textContent); renderPanel();
+      });
+    } })]));
+    var list = S.later.slice().sort(function (a, b) { return (a.done - b.done) || (b.at - a.at); });
+    if (!list.length) body.appendChild(el('p', { class: 'rp-meta', text: 'まだ印はありません。本を読みながら、このボタンを押してください。' }));
+    list.forEach(function (x) {
+      body.appendChild(el('div', { class: 'rp-card', style: x.done ? 'opacity:.55' : '' }, [
+        el('p', { class: 'rp-meta', text: x.bt + ' / ' + stripOld(x.ct) + (x.done ? '（読んだ）' : '') }),
+        el('p', { class: 'rp-q', text: x.s || '（章の先頭）' }),
+        el('div', { class: 'rp-row' }, [
+          el('button', { type: 'button', text: '読む', disabled: x.bt !== bt, onclick: function () { jump(x.ci, x.s); } }),
+          el('button', { type: 'button', text: x.done ? '未読に戻す' : '読んだ', onclick: function () { x.done = !x.done; save(); renderPanel(); } }),
+          el('button', { type: 'button', text: '削除', onclick: function () { S.later = S.later.filter(function (y) { return y.id !== x.id; }); save(); renderPanel(); } })]),
+        x.bt !== bt ? el('p', { class: 'rp-meta', text: '別の本の印です。その本を開くと「読む」が使えます。' }) : null]));
+    });
   }
 
   /* jump to a chapter / paragraph */
@@ -458,13 +536,16 @@
   /* ---------- open button in the reader bar + cleanup ---------- */
   var bar = $('.reader-bar', app);
   if (bar && !$('[data-rp-open]', bar)) {
-    var btn = el('button', { type: 'button', 'data-rp-open': '', 'aria-label': '読書ツール（抜き出し・検索・全文）', text: '✂', onclick: function () { openPanel('clips'); } });
+    var btn = el('button', { type: 'button', 'data-rp-open': '', 'aria-label': '読書ツール（抜き出し・あとで読む・検索・全文）', text: '✂ 道具', onclick: function () { openPanel('clips'); } });
     var toc = $('[data-reader-toc]', bar);
     if (toc) bar.insertBefore(btn, toc); else bar.appendChild(btn);
   }
   new MutationObserver(function () {
     if (app.getAttribute('aria-hidden') === 'true') { closePanel(); selBtn.hidden = true; if (pickBar) { pickBar.remove(); pickBar = null; } }
-    else { markAll(); }
+    else {
+      markAll();
+      if (!S.pref.hint) { S.pref.hint = 1; save(); setTimeout(function () { toast('文章を指で選ぶと「✂ 抜き出す」が出ます。右上の「✂ 道具」で、あとで読む・検索もできます'); }, 900); }
+    }
   }).observe(app, { attributes: true, attributeFilter: ['aria-hidden'] });
   window.ReaderPlus = { open: openPanel, clips: function () { return S.clips.slice(); } };
 })();

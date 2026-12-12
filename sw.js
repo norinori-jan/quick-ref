@@ -1,5 +1,5 @@
 /* quick-ref / Service Worker (integrated hub activity UI injection) */
-const CACHE_VERSION = 'qr-cache-v37';
+const CACHE_VERSION = 'qr-cache-v38';
 const BASE_URL = self.registration.scope;
 const APP_SHELL = ['index.html','sw.js','hub-activity.js','hub-handoff.js','hub-ui.js','quick-ref__reader-plus.js','flow-render.js','cluster-items.js','quick-ref__draft-lab.js','manifest.json','shared/senders/flow-mind.js','shared/senders/flowchart-lab.js','shared/senders/creative-apps.js','shared/senders/security-apps.js','icon-192.png','icon-512.png'].map(path => new URL(path, BASE_URL).href);
 const CACHE_WHITELIST = [CACHE_VERSION];
