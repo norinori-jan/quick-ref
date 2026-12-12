@@ -40,6 +40,12 @@
     '#readerApp[data-rp-w="l"] .reader-article{max-width:50em}',
     '#readerApp[data-rp-w="f"] .reader-article{max-width:none}',
     '#readerApp[data-rp-lh] .reader-article,#readerApp[data-rp-lh] .rp-full{line-height:var(--rp-lh)!important}',
+    '#readerApp .rp-code{display:block;font-family:ui-monospace,Menlo,Consolas,"Courier New",monospace;font-size:.86em;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;writing-mode:horizontal-tb;text-align:left;text-indent:0;margin:.3em 0 0!important;padding:.7em .8em;border-radius:10px 10px 0 0;background:#0f141c;color:#e6edf3;border:1px solid #0f141c;user-select:text;-webkit-user-select:text}',
+    '#readerApp .rp-copybar{writing-mode:horizontal-tb;display:flex;justify-content:flex-end;margin:0 0 .8em;padding:0;background:#0f141c;border-radius:0 0 10px 10px}',
+    '#readerApp .rp-copy{min-height:44px;padding:6px 16px;border:0;border-radius:0 0 10px 10px;background:transparent;color:#9ecbff;font:600 14px -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif}',
+    '#readerApp .rp-h{font-weight:700;margin-top:1.4em;padding-left:.2em;border-left:4px solid var(--reader-accent,#8a5a2b)}',
+    '#readerApp .rp-warn{color:#b42335;font-weight:600;font-size:.92em}',
+    '#readerApp .rp-note{color:var(--reader-sub,#7a746b);font-size:.92em}',
     '.rp-mark{background:var(--reader-highlight,#fff1c9);color:inherit;border-radius:3px;box-shadow:0 0 0 2px var(--reader-highlight,#fff1c9)}',
     '.rp-flash{outline:3px solid var(--reader-accent,#8a5a2b);outline-offset:3px;border-radius:4px}',
     '#readerApp.rp-pick .reader-paragraph{cursor:pointer;outline:1px dashed var(--reader-line,#ccc);outline-offset:3px}',
@@ -141,12 +147,34 @@
   }
   function removeClip(id) { S.clips = S.clips.filter(function (c) { return c.id !== id; }); save(); markAll(); }
 
+  /* ---------- command blocks: paragraphs that start with "$ " become code boxes with a copy button ---------- */
+  function copyCode(text, btn) {
+    var done = function (ok) { toast(ok ? '📋 コピーしました' : 'コピーできませんでした。長押しで選んでコピーしてください'); if (btn && ok) { var o = btn.textContent; btn.textContent = '✓ コピーしました'; setTimeout(function () { btn.textContent = o; }, 1500); } };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+    else done(false);
+  }
+  function decorate(root, sel) {
+    $$(sel, root).forEach(function (p) {
+      var t = p.textContent;
+      if (p.getAttribute('data-rp-deco')) return;
+      p.setAttribute('data-rp-deco', '1');
+      if (/^\$ /.test(t)) {
+        p.classList.add('rp-code');
+        var bar = el('div', { class: 'rp-copybar' }, [el('button', { type: 'button', class: 'rp-copy', text: '📋 コピー', onclick: function (e) { e.stopPropagation(); copyCode(p.textContent.replace(/^\$ /, ''), e.currentTarget); } })]);
+        if (p.nextSibling) p.parentNode.insertBefore(bar, p.nextSibling); else p.parentNode.appendChild(bar);
+      } else if (/^■ /.test(t)) p.classList.add('rp-h');
+      else if (/^⚠/.test(t)) p.classList.add('rp-warn');
+      else if (/^※ /.test(t)) p.classList.add('rp-note');
+    });
+  }
+
   /* ---------- highlight marks inside the article ---------- */
   var mo = null;
   function markAll() {
     var art = $('#readerArticle');
     if (!art) return;
     if (mo) mo.disconnect();
+    decorate(art, '.reader-paragraph');
     $$('mark.rp-mark', art).forEach(function (m) { var p = m.parentNode; while (m.firstChild) p.insertBefore(m.firstChild, m); p.removeChild(m); p.normalize(); });
     var bt = bookTitle(), h = chapTitleShown();
     clipsFor(bt).filter(function (c) { return stripOld(c.ct) === h || c.ct === h; }).forEach(function (c) {
@@ -484,6 +512,7 @@
         });
         holder.appendChild(sec);
       });
+      decorate(holder, 'p');
       if (fullBody) fullBody.scrollTop = top;
     };
     if (b) go(b); else getBook().then(function (bk) { if (bk) go(bk); });
