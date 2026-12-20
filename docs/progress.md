@@ -233,7 +233,7 @@
 
 ## 声のmp3書き出し — 音声欠落の原因と修正
 - 原因: 現行の `amix` は既定の `normalize=1` で入力を平均化し、BGMを `volume=0.10` にしても声が相対的に小さくなった。さらに声が無音かを自動確認していなかった。
-- 対策: VOICEVOXの声を `loudnorm=I=-16:LRA=11:TP=-1.5` で基準化し、BGMを `volume=0.10`（約-20dB）で下げ、`amix normalize=0` に変更。
+- 対策: VOICEVOXの声を `loudnorm=I=-16:LRA=11:TP=-1.5` で基準化し、BGMを `volume=0.07`（声のピークより約-20dB）で下げ、`amix normalize=0` に変更。
 - 済み: `run.ps1` は「声だけ」「BGMだけ」「混ぜた」のvolumedetectを取得し、混ぜた平均音量がBGMだけより1dB以上大きいことを確認。声が無音なら失敗して止める。
 - 済み: iCloud Drive の出力先へ `00_序_声のみ.mp3` と `01_第1話_階段の朝_声のみ.mp3` を作る。
 - 次: 試作2章を作り直し、3種のmean_volume / max_volumeを確認する。
