@@ -273,7 +273,7 @@ try {
       $durationRaw = & $ffprobe.Source -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 $voicePath
       $duration = [double]([string]$durationRaw).Trim()
       $fadeStart = [Math]::Max(0, $duration - 3)
-      $filter = "[0:a]volume=0.10,afade=t=in:st=0:d=1.5,afade=t=out:st=$fadeStart:d=3[a];[1:a][a]amix=inputs=2:duration=first:dropout_transition=0[aout]"
+      $filter = "[0:a]volume=0.10,afade=t=in:st=0:d=1.5,afade=t=out:st=${fadeStart}:d=3[a];[1:a][a]amix=inputs=2:duration=first:dropout_transition=0[aout]"
       & $ffmpeg.Source -y -loglevel error -stream_loop -1 -i $bgmPath -i $voicePath -filter_complex $filter -map "[aout]" -c:a libmp3lame -b:a "$($BitrateKbps)k" -ar 44100 -ac 1 -shortest $tempOutput
     } else {
       & $ffmpeg.Source -y -loglevel error -i $voicePath -vn -codec:a libmp3lame -b:a "$($BitrateKbps)k" -ar 44100 -ac 1 $tempOutput
