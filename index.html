@@ -463,7 +463,7 @@ mark.hl { border-radius:2px; padding:0 1px; }
 .reader-app button:focus-visible { outline:3px solid var(--reader-accent); outline-offset:2px; }
 .reader-bar { display:flex; align-items:center; gap:5px; min-height:52px; padding:4px 8px; border-bottom:1px solid var(--reader-line); background:var(--reader-bg); font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif; }
 .reader-bar h2 { flex:1; min-width:0; margin:0; overflow:hidden; text-align:center; text-overflow:ellipsis; white-space:nowrap; font-size:15px; font-weight:600; }
-.reader-scroll { flex:1; min-height:0; overflow:auto; -webkit-overflow-scrolling:touch; }
+.reader-scroll { flex:1; min-height:0; overflow:auto; -webkit-overflow-scrolling:touch; transition:background 2.4s ease, color 2.4s ease; }
 .reader-article { max-width:38em; margin:0 auto; padding:20px 22px 40px; font-size:var(--reader-font-size,18px); line-height:var(--reader-line-height,2); user-select:text; -webkit-user-select:text; }
 .reader-article h3 { margin:.4em 0 1.4em; font-size:1.15em; line-height:1.6; }
 .reader-layer-badge { display:inline-block; margin-bottom:10px; padding:3px 8px; border:1px solid var(--reader-accent); border-radius:999px; color:var(--reader-accent); font:12px/1 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif; letter-spacing:.05em; }
@@ -7088,7 +7088,8 @@ document.addEventListener('visibilitychange', () => {
       pitch: 1,
       gap: 380,
       titleText: function (title) { return title; },
-      background: ''
+      background: '',
+      foreground: null
     },
     old: {
       label: '古い層',
@@ -7098,7 +7099,8 @@ document.addEventListener('visibilitychange', () => {
       titleText: function (title) {
         return title.replace(/^古い層[\s\u3000]*/, '古い層。').replace(/[\s\u3000]+/g, '。');
       },
-      background: ''
+      background: 'linear-gradient(180deg, rgba(180,113,45,.30), rgba(65,87,109,.32))',
+      foreground: { light: '#33281f', sepia: '#33281f', dark: '#ddd6cc' }
     },
     coda: {
       label: '回顧談',
@@ -7106,7 +7108,8 @@ document.addEventListener('visibilitychange', () => {
       pitch: 0.92,
       gap: 700,
       titleText: function () { return '回顧談。ケイの言葉。'; },
-      background: ''
+      background: 'linear-gradient(180deg, rgba(22,48,98,.72), rgba(10,25,55,.92))',
+      foreground: { light: '#eee9df', sepia: '#eee9df', dark: '#eee9df' }
     }
   };
 
@@ -7116,6 +7119,14 @@ document.addEventListener('visibilitychange', () => {
     if (chapter.layer === 'old' || /^古い層/.test(title)) return 'old';
     if (chapter.layer === 'coda' || /^(?:【|\[)?回顧談/.test(title)) return 'coda';
     return 'present';
+  }
+
+  function applyLayerAppearance(slot) {
+    var scroller = document.getElementById('readerScroll');
+    if (!scroller) return;
+    var layer = LAYER[slot] || LAYER.present;
+    scroller.style.background = layer.background;
+    scroller.style.color = layer.foreground ? layer.foreground[loadSettings().theme] : '';
   }
 
   function readerGetFraction() {
@@ -7196,6 +7207,7 @@ document.addEventListener('visibilitychange', () => {
     document.getElementById('readerSpeechRateValue').textContent = settings.rate.toFixed(1) + 'x';
     document.getElementById('readerBgmVol').value = String(settings.bgmVol);
     document.getElementById('readerBgmVolValue').textContent = settings.bgmVol.toFixed(2);
+    if (currentBook) applyLayerAppearance(slotOf(currentBook.chapters[currentChapter]));
     Array.prototype.forEach.call(document.querySelectorAll('[data-reader-theme-option]'), function (button) {
       button.setAttribute('aria-pressed', String(button.dataset.readerThemeOption === settings.theme));
     });
@@ -7212,6 +7224,7 @@ document.addEventListener('visibilitychange', () => {
     var article = document.getElementById('readerArticle');
     article.replaceChildren();
     document.getElementById('readerApp').dataset.layer = slot;
+    applyLayerAppearance(slot);
     if (LAYER[slot].label) {
       var badge = document.createElement('span');
       badge.className = 'reader-layer-badge';
