@@ -493,6 +493,12 @@ mark.hl { border-radius:2px; padding:0 1px; }
 .reader-setting-segment button[aria-pressed="true"] { background:var(--reader-accent); color:#fff; }
 .reader-setting-row input[type="range"] { flex:1; min-width:0; }
 .reader-setting-value { min-width:3em; text-align:center; color:var(--reader-sub); font-size:13px; }
+.reader-setting-heading { margin:18px 0 6px; font-weight:700; }
+.reader-setting-description { margin:0 0 10px; color:var(--reader-sub); font-size:12px; line-height:1.6; }
+.reader-bgm-row { display:grid; grid-template-columns:4.2em 1fr auto auto; align-items:center; gap:6px; margin:8px 0; }
+.reader-bgm-row > label { color:var(--reader-sub); font-size:13px; }
+.reader-bgm-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--reader-sub); font-size:12px; }
+.reader-app [data-reader-bgm].on { background:var(--reader-accent); color:#fff; }
 .reader-delete-book { width:100%; margin-top:12px; color:#c62828 !important; }
 .reader-app[data-reader-writing="vertical"] .reader-scroll { overflow-x:auto; overflow-y:hidden; direction:rtl; }
 .reader-app[data-reader-writing="vertical"] .reader-article { max-width:none; height:100%; max-height:100%; margin:0; padding:24px 22px; writing-mode:vertical-rl; text-orientation:mixed; }
@@ -966,6 +972,7 @@ mark.hl { border-radius:2px; padding:0 1px; }
     <button type="button" data-reader-prev aria-label="前の章">‹</button>
     <div class="reader-page"><span id="readerPageText"></span><div class="reader-page-track"><span id="readerPageBar"></span></div></div>
     <button type="button" data-reader-speech aria-pressed="false">▶ 読む</button>
+    <button type="button" data-reader-bgm aria-pressed="false" aria-label="BGMだけをオン／オフ">♪</button>
     <button type="button" data-reader-next aria-label="次の章">›</button>
   </footer>
   <div class="reader-shade" id="readerToc" hidden>
@@ -982,6 +989,12 @@ mark.hl { border-radius:2px; padding:0 1px; }
       <div class="reader-setting-row"><label>配色</label><div class="reader-setting-segment"><button type="button" data-reader-theme-option="light">白</button><button type="button" data-reader-theme-option="sepia">生成り</button><button type="button" data-reader-theme-option="dark">黒</button></div></div>
       <div class="reader-setting-row"><label>書き方</label><div class="reader-setting-segment"><button type="button" data-reader-writing-option="horizontal">横書き</button><button type="button" data-reader-writing-option="vertical">縦書き</button></div></div>
       <div class="reader-setting-row"><label for="readerSpeechRate">読み上げ速さ</label><input id="readerSpeechRate" type="range" min="0.7" max="1.6" step="0.1"><span class="reader-setting-value" id="readerSpeechRateValue"></span></div>
+      <div class="reader-setting-heading">BGM（層ごとの曲）</div>
+      <p class="reader-setting-description">曲は端末のブラウザ内にだけ保存します。層が変わるところで2〜3秒かけて入れ替わります。未設定の層は「現代」の曲を流し続けます。</p>
+      <div class="reader-setting-row"><label for="readerBgmVol">音量</label><input id="readerBgmVol" type="range" min="0" max="0.8" step="0.05"><span class="reader-setting-value" id="readerBgmVolValue"></span></div>
+      <div class="reader-bgm-row"><label>現代</label><span class="reader-bgm-name" id="readerBgmName_present">未設定</span><button type="button" data-reader-bgm-pick="present">曲を選ぶ</button><button type="button" data-reader-bgm-remove="present">外す</button><input type="file" accept="audio/*,.mp3,.m4a,.wav" data-reader-bgm-file="present" hidden></div>
+      <div class="reader-bgm-row"><label>古い層</label><span class="reader-bgm-name" id="readerBgmName_old">未設定</span><button type="button" data-reader-bgm-pick="old">曲を選ぶ</button><button type="button" data-reader-bgm-remove="old">外す</button><input type="file" accept="audio/*,.mp3,.m4a,.wav" data-reader-bgm-file="old" hidden></div>
+      <div class="reader-bgm-row"><label>回顧談</label><span class="reader-bgm-name" id="readerBgmName_coda">未設定</span><button type="button" data-reader-bgm-pick="coda">曲を選ぶ</button><button type="button" data-reader-bgm-remove="coda">外す</button><input type="file" accept="audio/*,.mp3,.m4a,.wav" data-reader-bgm-file="coda" hidden></div>
       <button type="button" class="reader-delete-book" data-reader-delete>この本を本棚から削除</button>
     </section>
   </div>
@@ -6576,6 +6589,8 @@ document.addEventListener('visibilitychange', () => {
   var DB_NAME = 'quickRefReaderDB';
   var DB_VERSION = 1;
   var BOOKS_STORE = 'books';
+  var BGM_DB_NAME = 'reader.v1.bgm';
+  var BGM_STORE = 'bgm';
   var POS_KEY = 'reader.v1.pos';
   var SETTINGS_KEY = 'reader.v1.settings';
   var dbPromise = null;
@@ -6586,6 +6601,15 @@ document.addEventListener('visibilitychange', () => {
   var positionTimer = null;
   var speechActive = false;
   var speechRun = 0;
+  var keepBgm = false;
+  var bgmManual = false;
+  var bgmDbPromise = null;
+  var bgmUrls = {};
+  var bgmNames = {};
+  var audioContext = null;
+  var audioDecks = [];
+  var activeBgm = null;
+  var currentBgmUrl = null;
 
   function setMessage(message) {
     var app = document.getElementById('readerApp');
@@ -6611,7 +6635,8 @@ document.addEventListener('visibilitychange', () => {
       lineHeight: Number.isFinite(stored.lineHeight) ? Math.min(2.6, Math.max(1.5, stored.lineHeight)) : 2,
       theme: ['light', 'sepia', 'dark'].indexOf(stored.theme) >= 0 ? stored.theme : 'light',
       writing: ['horizontal', 'vertical'].indexOf(stored.writing) >= 0 ? stored.writing : 'horizontal',
-      rate: Number.isFinite(stored.rate) ? Math.min(1.6, Math.max(0.7, stored.rate)) : 1
+      rate: Number.isFinite(stored.rate) ? Math.min(1.6, Math.max(0.7, stored.rate)) : 1,
+      bgmVol: Number.isFinite(stored.bgmVol) ? Math.min(0.8, Math.max(0, stored.bgmVol)) : 0.3
     };
     return readerSettings;
   }
@@ -6665,6 +6690,227 @@ document.addEventListener('visibilitychange', () => {
       };
     });
     return dbPromise;
+  }
+
+  function bgmDb() {
+    if (bgmDbPromise) return bgmDbPromise;
+    if (!window.indexedDB) return Promise.reject(new Error('このブラウザーでは曲の保存領域を使えません'));
+    var request;
+    try { request = indexedDB.open(BGM_DB_NAME, 1); }
+    catch (error) { return Promise.reject(error); }
+    bgmDbPromise = new Promise(function (resolve, reject) {
+      request.onupgradeneeded = function () {
+        var db = request.result;
+        if (!db.objectStoreNames.contains(BGM_STORE)) db.createObjectStore(BGM_STORE);
+      };
+      request.onsuccess = function () {
+        var db = request.result;
+        db.onversionchange = function () { db.close(); bgmDbPromise = null; };
+        resolve(db);
+      };
+      request.onerror = function () {
+        bgmDbPromise = null;
+        reject(request.error || new Error('曲の保存領域を開けませんでした'));
+      };
+      request.onblocked = function () {
+        bgmDbPromise = null;
+        reject(new Error('曲の保存領域が別の画面で使用中です'));
+      };
+    });
+    return bgmDbPromise;
+  }
+
+  async function getBgm(slot) {
+    var db = await bgmDb();
+    return new Promise(function (resolve, reject) {
+      var tx;
+      try { tx = db.transaction(BGM_STORE, 'readonly'); }
+      catch (error) { reject(error); return; }
+      var request = tx.objectStore(BGM_STORE).get(slot);
+      request.onsuccess = function () { resolve(request.result || null); };
+      request.onerror = function () { reject(request.error || new Error('曲を読み込めませんでした')); };
+    });
+  }
+
+  async function putBgm(slot, blob, name) {
+    var db = await bgmDb();
+    return new Promise(function (resolve, reject) {
+      var tx;
+      try {
+        tx = db.transaction(BGM_STORE, 'readwrite');
+        tx.objectStore(BGM_STORE).put({ blob: blob, name: name }, slot);
+      } catch (error) { reject(error); return; }
+      tx.oncomplete = function () { resolve(); };
+      tx.onerror = function () { reject(tx.error || new Error('曲を保存できませんでした')); };
+      tx.onabort = function () { reject(tx.error || new Error('曲の保存が中断されました')); };
+    });
+  }
+
+  async function deleteBgm(slot) {
+    var db = await bgmDb();
+    return new Promise(function (resolve, reject) {
+      var tx;
+      try {
+        tx = db.transaction(BGM_STORE, 'readwrite');
+        tx.objectStore(BGM_STORE).delete(slot);
+      } catch (error) { reject(error); return; }
+      tx.oncomplete = function () { resolve(); };
+      tx.onerror = function () { reject(tx.error || new Error('曲を消せませんでした')); };
+      tx.onabort = function () { reject(tx.error || new Error('曲の削除が中断されました')); };
+    });
+  }
+
+  function setBgmSlot(slot, blob, name) {
+    if (bgmUrls[slot]) {
+      try { URL.revokeObjectURL(bgmUrls[slot]); } catch (error) {}
+    }
+    if (blob) {
+      bgmUrls[slot] = URL.createObjectURL(blob);
+      bgmNames[slot] = name;
+    } else {
+      delete bgmUrls[slot];
+      delete bgmNames[slot];
+    }
+    var label = document.getElementById('readerBgmName_' + slot);
+    if (label) label.textContent = blob ? name : '未設定';
+  }
+
+  function loadBgmSlots() {
+    ['present', 'old', 'coda'].forEach(function (slot) {
+      getBgm(slot).then(function (record) {
+        if (record && record.blob) setBgmSlot(slot, record.blob, record.name);
+      }).catch(function () {
+        setMessage('曲の保存領域を読み込めませんでした。曲は今回だけ使えます。');
+      });
+    });
+  }
+
+  function silentWavUrl() {
+    var samples = 800;
+    var buffer = new ArrayBuffer(44 + samples * 2);
+    var view = new DataView(buffer);
+    function writeString(offset, text) {
+      for (var index = 0; index < text.length; index++) view.setUint8(offset + index, text.charCodeAt(index));
+    }
+    writeString(0, 'RIFF');
+    view.setUint32(4, 36 + samples * 2, true);
+    writeString(8, 'WAVEfmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, 8000, true);
+    view.setUint32(28, 16000, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeString(36, 'data');
+    view.setUint32(40, samples * 2, true);
+    return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+  }
+
+  function ensureAudio() {
+    try {
+      if (!audioContext) {
+        var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return false;
+        audioContext = new AudioContextClass();
+        var silentUrl = silentWavUrl();
+        for (var index = 0; index < 2; index++) {
+          var element = new Audio();
+          element.loop = true;
+          element.preload = 'auto';
+          element.setAttribute('playsinline', '');
+          var source = audioContext.createMediaElementSource(element);
+          var gain = audioContext.createGain();
+          gain.gain.value = 0;
+          source.connect(gain);
+          gain.connect(audioContext.destination);
+          element.src = silentUrl;
+          (function (audioElement) {
+            var playPromise = audioElement.play();
+            if (playPromise && playPromise.then) {
+              playPromise.then(function () {
+                audioElement.pause();
+              }).catch(function () {});
+            }
+          })(element);
+          audioDecks.push({ el: element, g: gain });
+        }
+      }
+      if (audioContext.state === 'suspended') {
+        var resumePromise = audioContext.resume();
+        if (resumePromise && resumePromise.catch) resumePromise.catch(function () {});
+      }
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function wantBgm() {
+    return !!currentBook && (speechActive || bgmManual);
+  }
+
+  function bgmTarget() {
+    if (!currentBook) return null;
+    var slot = slotOf(currentBook.chapters[currentChapter]);
+    return bgmUrls[slot] || bgmUrls.present || bgmUrls.old || bgmUrls.coda || null;
+  }
+
+  function fadeBgm(deck, duration) {
+    var now = audioContext.currentTime;
+    var gain = deck.g.gain;
+    gain.cancelScheduledValues(now);
+    gain.setValueAtTime(gain.value, now);
+    gain.linearRampToValueAtTime(0, now + duration);
+    setTimeout(function () {
+      if (activeBgm !== deck) {
+        try { deck.el.pause(); } catch (error) {}
+      }
+    }, duration * 1000 + 150);
+  }
+
+  function syncBgm() {
+    var button = document.querySelector('[data-reader-bgm]');
+    if (button) {
+      button.classList.toggle('on', bgmManual);
+      button.setAttribute('aria-pressed', String(bgmManual));
+    }
+    if (!audioContext) return;
+    if (!wantBgm()) {
+      if (activeBgm) {
+        var stopped = activeBgm;
+        activeBgm = null;
+        currentBgmUrl = null;
+        fadeBgm(stopped, 1.2);
+      }
+      return;
+    }
+    var url = bgmTarget();
+    if (url === currentBgmUrl && (activeBgm || !url)) return;
+    if (activeBgm) {
+      var oldDeck = activeBgm;
+      activeBgm = null;
+      fadeBgm(oldDeck, 2.5);
+    }
+    currentBgmUrl = url;
+    if (!url) return;
+    var deck = audioDecks[0];
+    if (!deck.el.paused) deck = audioDecks[1];
+    deck.el.src = url;
+    deck.el.currentTime = 0;
+    var playPromise = deck.el.play();
+    if (playPromise && playPromise.catch) playPromise.catch(function () {});
+    var now = audioContext.currentTime;
+    deck.g.gain.cancelScheduledValues(now);
+    deck.g.gain.setValueAtTime(0, now);
+    deck.g.gain.linearRampToValueAtTime(loadSettings().bgmVol, now + 2.5);
+    activeBgm = deck;
+  }
+
+  function toggleBgm() {
+    ensureAudio();
+    bgmManual = !bgmManual;
+    syncBgm();
   }
 
   async function getBooks() {
@@ -6948,6 +7194,8 @@ document.addEventListener('visibilitychange', () => {
     document.getElementById('readerLineHeightValue').textContent = settings.lineHeight.toFixed(1);
     document.getElementById('readerSpeechRate').value = String(settings.rate);
     document.getElementById('readerSpeechRateValue').textContent = settings.rate.toFixed(1) + 'x';
+    document.getElementById('readerBgmVol').value = String(settings.bgmVol);
+    document.getElementById('readerBgmVolValue').textContent = settings.bgmVol.toFixed(2);
     Array.prototype.forEach.call(document.querySelectorAll('[data-reader-theme-option]'), function (button) {
       button.setAttribute('aria-pressed', String(button.dataset.readerThemeOption === settings.theme));
     });
@@ -6987,6 +7235,7 @@ document.addEventListener('visibilitychange', () => {
       readerSetFraction(fraction);
       updateReaderProgress();
     });
+    if (!keepBgm) syncBgm();
   }
 
   function setSpeechButton(active) {
@@ -7015,6 +7264,7 @@ document.addEventListener('visibilitychange', () => {
     var highlighted = document.querySelector('#readerArticle .reader-paragraph.is-speaking');
     if (highlighted) highlighted.classList.remove('is-speaking');
     setSpeechButton(false);
+    if (!keepBgm) syncBgm();
   }
 
   function speakUtterance(text, slot, run, done) {
@@ -7044,7 +7294,10 @@ document.addEventListener('visibilitychange', () => {
       markCurrentChapterRead();
       savePosition();
       if (currentChapter + 1 < currentBook.chapters.length) {
+        keepBgm = true;
         showChapter(currentChapter + 1, 0);
+        keepBgm = false;
+        syncBgm();
         speakParagraph(-1, run);
       } else {
         stopSpeech();
@@ -7099,6 +7352,8 @@ document.addEventListener('visibilitychange', () => {
     speechActive = true;
     var run = ++speechRun;
     setSpeechButton(true);
+    ensureAudio();
+    syncBgm();
     speakParagraph(fromTop === true ? -1 : firstVisibleParagraph(), run);
   }
 
@@ -7128,6 +7383,7 @@ document.addEventListener('visibilitychange', () => {
 
   function closeReader(skipSave) {
     if (!currentBook) return;
+    bgmManual = false;
     if (speechActive) stopSpeech();
     var saved = skipSave || savePosition();
     currentBook = null;
@@ -7235,6 +7491,22 @@ document.addEventListener('visibilitychange', () => {
     if (button.hasAttribute('data-reader-prev')) { changeChapter(currentChapter - 1, false); return; }
     if (button.hasAttribute('data-reader-next')) { changeChapter(currentChapter + 1, true); return; }
     if (button.hasAttribute('data-reader-speech')) { toggleSpeech(); return; }
+    if (button.hasAttribute('data-reader-bgm')) { toggleBgm(); return; }
+    if (button.dataset.readerBgmPick) {
+      var bgmInput = document.querySelector('[data-reader-bgm-file="' + button.dataset.readerBgmPick + '"]');
+      if (bgmInput) bgmInput.click();
+      return;
+    }
+    if (button.dataset.readerBgmRemove) {
+      var removeSlot = button.dataset.readerBgmRemove;
+      setBgmSlot(removeSlot, null);
+      deleteBgm(removeSlot).catch(function () {
+        setMessage('曲を端末から消せませんでした。アプリを開き直して確認してください。');
+      });
+      currentBgmUrl = null;
+      syncBgm();
+      return;
+    }
     if (button.dataset.readerFont) {
       changeSetting(function (settings) { settings.fontSize = Math.min(32, Math.max(13, settings.fontSize + Number(button.dataset.readerFont))); });
       return;
@@ -7262,6 +7534,17 @@ document.addEventListener('visibilitychange', () => {
     settings.rate = Number(this.value);
     document.getElementById('readerSpeechRateValue').textContent = settings.rate.toFixed(1) + 'x';
     saveSettings();
+  });
+  document.getElementById('readerBgmVol').addEventListener('input', function () {
+    var settings = loadSettings();
+    settings.bgmVol = Number(this.value);
+    document.getElementById('readerBgmVolValue').textContent = settings.bgmVol.toFixed(2);
+    saveSettings();
+    if (activeBgm && audioContext) {
+      var now = audioContext.currentTime;
+      activeBgm.g.gain.cancelScheduledValues(now);
+      activeBgm.g.gain.setValueAtTime(settings.bgmVol, now);
+    }
   });
   document.getElementById('readerScroll').addEventListener('scroll', function () {
     updateReaderProgress();
@@ -7307,6 +7590,21 @@ document.addEventListener('visibilitychange', () => {
     if (event.target.matches('#readerLibrary [data-reader-file]') && event.target.files && event.target.files[0]) {
       readFile(event.target.files[0]);
       event.target.value = '';
+      return;
+    }
+    if (event.target.matches('[data-reader-bgm-file]') && event.target.files && event.target.files[0]) {
+      var slot = event.target.dataset.readerBgmFile;
+      var file = event.target.files[0];
+      setBgmSlot(slot, file, file.name);
+      putBgm(slot, file, file.name).catch(function (error) {
+        var message = error && error.name === 'QuotaExceededError'
+          ? '端末の保存容量が足りません。曲を外すか、空き容量を作ってください。'
+          : '曲を端末に保存できませんでした。今回だけ使えます。';
+        setMessage(message);
+      });
+      currentBgmUrl = null;
+      syncBgm();
+      event.target.value = '';
     }
   });
   document.addEventListener('dragover', function (event) {
@@ -7327,6 +7625,7 @@ document.addEventListener('visibilitychange', () => {
     if (event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0]) readFile(event.dataTransfer.files[0]);
   });
 
+  loadBgmSlots();
   window.ReaderShelf = { renderLibrary: renderLibrary, handleLibraryClick: handleLibraryClick, openReader: openReader, closeReader: closeReader, current: function () { return currentBook ? { id: currentBook.id, ch: currentChapter } : null; } };
 })();
 </script>
