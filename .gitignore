@@ -5,3 +5,10 @@ quick-ref_*.json
 _chk*.js
 _check.js
 __pycache__/
+
+
+# audiobook render outputs and intermediates
+tools/audiobook-render/output/
+tools/audiobook-render/temp/
+*.mp3
+*.wav
