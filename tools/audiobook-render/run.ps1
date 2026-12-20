@@ -140,7 +140,7 @@ function Add-Mp3Metadata([string]$OutputPath, [string]$Title, [int]$Track) {
     "-metadata", "album=灯りのつく階段",
     "-metadata", "track=$Track",
     "-metadata", "artist=",
-    $OutputPath + ".tagged.mp3"
+    ($OutputPath + ".tagged.mp3")
   )
   & $ffmpeg.Source @args
   if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath ($OutputPath + ".tagged.mp3"))) {
