@@ -6995,6 +6995,19 @@ document.addEventListener('visibilitychange', () => {
     button.setAttribute('aria-pressed', String(active));
   }
 
+  function ttsText(text) {
+    return String(text)
+      .replace(/\u3000+/g, '')
+      .replace(/[\u2026]+/g, '、')
+      .replace(/[\u2014\u2015\u2500]+/g, '、')
+      .replace(/、{2,}/g, '、')
+      .replace(/\s{2,}/g, ' ');
+  }
+
+  function ttsTitle(chapter, slot) {
+    return LAYER[slot].titleText(chapter.title);
+  }
+
   function stopSpeech() {
     speechActive = false;
     speechRun++;
@@ -7004,30 +7017,16 @@ document.addEventListener('visibilitychange', () => {
     setSpeechButton(false);
   }
 
-  function speakParagraph(index, run) {
+  function speakUtterance(text, slot, run, done) {
     if (!speechActive || run !== speechRun || !currentBook) return;
-    var paragraphs = document.querySelectorAll('#readerArticle .reader-paragraph');
-    if (index >= paragraphs.length) {
-      markCurrentChapterRead();
-      savePosition();
-      if (currentChapter + 1 < currentBook.chapters.length) {
-        showChapter(currentChapter + 1, 0);
-        speakParagraph(0, run);
-      } else {
-        stopSpeech();
-      }
-      return;
-    }
-    var paragraph = paragraphs[index];
-    paragraph.classList.add('is-speaking');
-    paragraph.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
-    var utterance = new window.SpeechSynthesisUtterance(paragraph.textContent || '');
+    var layer = LAYER[slot] || LAYER.present;
+    var utterance = new window.SpeechSynthesisUtterance(text);
     utterance.lang = 'ja-JP';
-    utterance.rate = loadSettings().rate;
+    utterance.rate = Math.max(0.5, Math.min(2, loadSettings().rate * layer.rate));
+    utterance.pitch = layer.pitch;
     utterance.onend = function () {
       if (!speechActive || run !== speechRun) return;
-      paragraph.classList.remove('is-speaking');
-      speakParagraph(index + 1, run);
+      done();
     };
     utterance.onerror = function (event) {
       if (!speechActive || run !== speechRun) return;
@@ -7038,8 +7037,60 @@ document.addEventListener('visibilitychange', () => {
     window.speechSynthesis.speak(utterance);
   }
 
-  function toggleSpeech() {
-    if (speechActive) { stopSpeech(); return; }
+  function speakParagraph(index, run) {
+    if (!speechActive || run !== speechRun || !currentBook) return;
+    var paragraphs = document.querySelectorAll('#readerArticle .reader-paragraph');
+    if (index >= paragraphs.length) {
+      markCurrentChapterRead();
+      savePosition();
+      if (currentChapter + 1 < currentBook.chapters.length) {
+        showChapter(currentChapter + 1, 0);
+        speakParagraph(-1, run);
+      } else {
+        stopSpeech();
+      }
+      return;
+    }
+    var chapter = currentBook.chapters[currentChapter];
+    var slot = slotOf(chapter);
+    var layer = LAYER[slot] || LAYER.present;
+    if (index === -1) {
+      speakUtterance(ttsTitle(chapter, slot), slot, run, function () {
+        setTimeout(function () {
+          if (speechActive && run === speechRun) speakParagraph(0, run);
+        }, layer.gap + 300);
+      });
+      return;
+    }
+    var paragraph = paragraphs[index];
+    paragraph.classList.add('is-speaking');
+    paragraph.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
+    speakUtterance(ttsText(paragraph.textContent || ''), slot, run, function () {
+      paragraph.classList.remove('is-speaking');
+      setTimeout(function () {
+        if (speechActive && run === speechRun) speakParagraph(index + 1, run);
+      }, layer.gap);
+    });
+  }
+
+  function firstVisibleParagraph() {
+    var paragraphs = document.querySelectorAll('#readerArticle .reader-paragraph');
+    var scroller = document.getElementById('readerScroll');
+    if (!paragraphs.length || !scroller) return -1;
+    if (readerGetFraction() < 0.02) return -1;
+    var bounds = scroller.getBoundingClientRect();
+    for (var index = 0; index < paragraphs.length; index++) {
+      var paragraphBounds = paragraphs[index].getBoundingClientRect();
+      if (loadSettings().writing === 'vertical') {
+        if (paragraphBounds.left < bounds.right - 10 && paragraphBounds.right > bounds.left) return index;
+      } else if (paragraphBounds.bottom > bounds.top + 10) {
+        return index;
+      }
+    }
+    return 0;
+  }
+
+  function startSpeech(fromTop) {
     if (!window.speechSynthesis || typeof window.SpeechSynthesisUtterance !== 'function') {
       setMessage('この端末では読み上げを利用できません。');
       return;
@@ -7048,7 +7099,12 @@ document.addEventListener('visibilitychange', () => {
     speechActive = true;
     var run = ++speechRun;
     setSpeechButton(true);
-    speakParagraph(0, run);
+    speakParagraph(fromTop === true ? -1 : firstVisibleParagraph(), run);
+  }
+
+  function toggleSpeech() {
+    if (speechActive) { stopSpeech(); return; }
+    startSpeech(false);
   }
 
   async function openReader(id) {
