@@ -149,6 +149,20 @@ function Add-Mp3Metadata([string]$OutputPath, [string]$Title, [int]$Track) {
   Move-Item -LiteralPath ($OutputPath + ".tagged.mp3") -Destination $OutputPath -Force
 }
 
+function Get-VolumeStats([string]$Path) {
+  $output = & $ffmpeg.Source -hide_banner -i $Path -af volumedetect -vn -f null NUL 2>&1
+  $text = $output -join "`n"
+  $mean = [regex]::Match($text, "mean_volume:\s*(-?[\d.]+|-inf)\s*dB")
+  $max = [regex]::Match($text, "max_volume:\s*(-?[\d.]+|-inf)\s*dB")
+  if (-not $mean.Success -or -not $max.Success) {
+    throw "volumedetectの結果を解析できませんでした: $Path"
+  }
+  return [pscustomobject]@{
+    MeanDb = if ($mean.Groups[1].Value -eq "-inf") { -999.0 } else { [double]$mean.Groups[1].Value }
+    MaxDb = if ($max.Groups[1].Value -eq "-inf") { -999.0 } else { [double]$max.Groups[1].Value }
+  }
+}
+
 $RepoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot "..\..")).Path
 $InputJson = Join-Path $RepoRoot "docs\reader-ref\akari-kaidan-v13.json"
 $ICloudRoot = Find-ICloudRoot
@@ -267,16 +281,39 @@ try {
       throw "章の音声連結に失敗しました。"
     }
 
+    $normalizedVoicePath = Join-Path $chapterTemp "voice-normalized.wav"
+    & $ffmpeg.Source -y -loglevel error -i $voicePath -af "loudnorm=I=-16:LRA=11:TP=-1.5" -ar 44100 -ac 1 -c:a pcm_s16le $normalizedVoicePath
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $normalizedVoicePath)) {
+      throw "声の音量整えに失敗しました。"
+    }
+
+    $voiceStats = Get-VolumeStats $normalizedVoicePath
+    if ($voiceStats.MeanDb -lt -60 -or $voiceStats.MaxDb -lt -50) {
+      throw "VOICEVOXの声が無音です。mean=$($voiceStats.MeanDb)dB max=$($voiceStats.MaxDb)dB"
+    }
+
+    $voiceOnlyName = $outputName -replace "\.mp3$", "_声のみ.mp3"
+    $voiceOnlyPath = Join-Path $OutputDirectory $voiceOnlyName
+    & $ffmpeg.Source -y -loglevel error -i $normalizedVoicePath -vn -codec:a libmp3lame -b:a "$($BitrateKbps)k" -ar 44100 -ac 1 $voiceOnlyPath
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $voiceOnlyPath)) {
+      throw "声だけのMP3の作成に失敗しました。"
+    }
+    Add-Mp3Metadata $voiceOnlyPath $title ($chapterIndex + 1)
+
     $bgmPath = Get-BgmPath $layer
     $tempOutput = Join-Path $chapterTemp "output.mp3"
     if ($bgmPath) {
       $durationRaw = & $ffprobe.Source -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 $voicePath
       $duration = [double]([string]$durationRaw).Trim()
       $fadeStart = [Math]::Max(0, $duration - 3)
-      $filter = "[0:a]volume=0.10,afade=t=in:st=0:d=1.5,afade=t=out:st=${fadeStart}:d=3[a];[1:a][a]amix=inputs=2:duration=first:dropout_transition=0[aout]"
-      & $ffmpeg.Source -y -loglevel error -stream_loop -1 -i $bgmPath -i $voicePath -filter_complex $filter -map "[aout]" -c:a libmp3lame -b:a "$($BitrateKbps)k" -ar 44100 -ac 1 -shortest $tempOutput
+      $filter = "[0:a]volume=0.10,afade=t=in:st=0:d=1.5,afade=t=out:st=${fadeStart}:d=3[a];[1:a][a]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[aout]"
+      & $ffmpeg.Source -y -loglevel error -stream_loop -1 -i $bgmPath -i $normalizedVoicePath -filter_complex $filter -map "[aout]" -c:a libmp3lame -b:a "$($BitrateKbps)k" -ar 44100 -ac 1 -shortest $tempOutput
+
+      $bgmOnlyPath = Join-Path $chapterTemp "bgm-only.mp3"
+      $bgmOnlyFilter = "[0:a]volume=0.10,afade=t=in:st=0:d=1.5,afade=t=out:st=${fadeStart}:d=3[a];[1:a]volume=0[b];[a][b]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[aout]"
+      & $ffmpeg.Source -y -loglevel error -stream_loop -1 -i $bgmPath -i $normalizedVoicePath -filter_complex $bgmOnlyFilter -map "[aout]" -c:a libmp3lame -b:a "$($BitrateKbps)k" -ar 44100 -ac 1 -shortest $bgmOnlyPath
     } else {
-      & $ffmpeg.Source -y -loglevel error -i $voicePath -vn -codec:a libmp3lame -b:a "$($BitrateKbps)k" -ar 44100 -ac 1 $tempOutput
+      & $ffmpeg.Source -y -loglevel error -i $normalizedVoicePath -vn -codec:a libmp3lame -b:a "$($BitrateKbps)k" -ar 44100 -ac 1 $tempOutput
     }
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $tempOutput)) {
       throw "MP3の書き出しに失敗しました。"
@@ -284,6 +321,13 @@ try {
 
     Move-Item -LiteralPath $tempOutput -Destination $outputPath -Force
     Add-Mp3Metadata $outputPath $title ($chapterIndex + 1)
+
+    $mixedStats = Get-VolumeStats $outputPath
+    $bgmStats = if ($bgmPath) { Get-VolumeStats $bgmOnlyPath } else { [pscustomobject]@{ MeanDb = -999.0; MaxDb = -999.0 } }
+    if ($bgmPath -and $mixedStats.MeanDb -lt ($bgmStats.MeanDb + 1.0)) {
+      throw "混ぜたMP3に声が入っていません。voice=$($voiceStats.MeanDb)dB bgm=$($bgmStats.MeanDb)dB mixed=$($mixedStats.MeanDb)dB"
+    }
+
     $durationRaw = & $ffprobe.Source -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 $outputPath
     $seconds = [double]([string]$durationRaw).Trim()
     $bytes = (Get-Item -LiteralPath $outputPath).Length
@@ -294,13 +338,21 @@ try {
       DurationSeconds = [Math]::Round($seconds, 1)
       Bytes = $bytes
       Bgm = if ($bgmPath) { [IO.Path]::GetFileName($bgmPath) } else { "なし" }
+      VoiceMeanDb = $voiceStats.MeanDb
+      VoiceMaxDb = $voiceStats.MaxDb
+      BgmMeanDb = $bgmStats.MeanDb
+      BgmMaxDb = $bgmStats.MaxDb
+      MixedMeanDb = $mixedStats.MeanDb
+      MixedMaxDb = $mixedStats.MaxDb
+      MixedMinusBgmDb = [Math]::Round($mixedStats.MeanDb - $bgmStats.MeanDb, 1)
     })
     Write-Host ("[{0}/{1}] 完了: {2} ({3:N1}秒 / {4:N1}MB / BGM {5})" -f ($chapterIndex + 1), $targetCount, $outputName, $seconds, ($bytes / 1MB), $(if ($bgmPath) { [IO.Path]::GetFileName($bgmPath) } else { "なし" }))
+    Write-Host ("音量: 声 mean={0}dB max={1}dB / BGM mean={2}dB max={3}dB / 混ぜ mean={4}dB max={5}dB / 差={6}dB" -f $voiceStats.MeanDb, $voiceStats.MaxDb, $bgmStats.MeanDb, $bgmStats.MaxDb, $mixedStats.MeanDb, $mixedStats.MaxDb, ($mixedStats.MeanDb - $bgmStats.MeanDb))
   }
 
   Write-Host ""
   Write-Host "=== 試作結果 ==="
-  $report | Format-Table Chapter,Title,Layer,DurationSeconds,Bytes,Bgm -AutoSize
+  $report | Format-Table Chapter,Title,Layer,DurationSeconds,Bytes,Bgm,VoiceMeanDb,VoiceMaxDb,BgmMeanDb,BgmMaxDb,MixedMeanDb,MixedMaxDb,MixedMinusBgmDb -AutoSize
   Write-Host ("話者: {0} / {1} (ID {2})" -f $selectedVoice.Name, $selectedVoice.Style, $SpeakerId)
   Write-Host ("出力先: {0}" -f $OutputDirectory)
 } finally {
