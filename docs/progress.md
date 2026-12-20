@@ -118,3 +118,32 @@
 - callStructureAPI（音声→メモ）は利用者の発話で、今回は対象外（保護トグルのガードなし。必要なら別途）。
 - Phase 4（出所・語の調べ物）では、抜粋表示と定義プロンプトにも redact を通すこと。
 - Gemini の x-goog-api-key ヘッダーは、実機で1回確認する（ブラウザのCORSで拒否される場合は、URLのキーに戻さず相談）。
+
+## 聴く本 — Phase 0（調査のみ）
+- 最終更新: 2026-12-20。ブランチは `main`。作業開始時点の未追跡ファイルは `index.html.bak-20261112-212331` と `settings copy.html`。本件の変更・コミットには含めない。
+- `git log` の確認: HEAD は `f46f245 docs: 聴く本の参考実装・第13稿・依頼書を追加`。読書本棚の実装は `b8f91b7`（Phase 0）、`fc9755c`（取り込み）、`1f30266`（読む画面・読書設定・読み上げ）で追加された。最新の読書本棚コミットは `1f30266`。
+- 現状（`index.html`）:
+  - 本の保存先は専用 IndexedDB `quickRefReaderDB`、object store `books`。本の本文は既存のメモ用 `quickRefDB` と同期の `items` に入っていない。
+  - 読書位置は `reader.v1.pos`、表示設定は `reader.v1.settings` の localStorage。現在の設定項目は文字サイズ・行間・配色・縦横・読み上げ速さ。`bgmVol` は未追加。
+  - 読書画面は `#readerApp` の全画面表示。本文は `#readerArticle`、縦書きは `#readerScroll` の右端からの位置保存。章移動は `showChapter()`、読了は `markCurrentChapterRead()`。
+  - `showChapter()` は `isOldChapter()` で `layer === "old"` または題の先頭が「古い層」の章だけ判定し、本文と目次に「古い層」の印を付ける。`coda` の判定・印はない。
+  - 読み上げは `toggleSpeech()` → `speakParagraph()`。段落を順に読み、章末で次章へ進む。現在は段落文字列をそのまま読み、章の題は読まない。速さは設定値だけで、層ごとの倍率・高さ・段落間はない。
+  - 続きから読む判定はなく、▶ は常に章の先頭から読む。縦書きでも画面に見えている最初の段落から再開する処理はない。
+  - `stopSpeech()` は `speechSynthesis.cancel()` と強調解除だけ。画面ロック防止（wakeLock）、Media Session、再生／一時停止／前後章の操作はない。
+  - 設定シートは「表示設定」の中に文字サイズ・行間・配色・縦横・読み上げ速さ。BGM の音量、曲選択、曲名、外す、♪ ボタンはない。
+  - `#readerApp` の属性は `data-reader-theme` と `data-reader-writing`。章の層を示す `data-layer` はない。`#readerScroll` の背景は配色設定だけで、層ごとの2.4秒の色変化はない。
+- 参考実装（`docs/audiobook-ref/audiobook.html`）との差:
+  - 参考は `slotOf()` を一箇所にして `old`／`coda`／`present` を判定し、本文・目次・読み上げ・BGM・画面色に同じ判定を使う。quick-ref は `isOldChapter()` が古い層だけを扱い、回顧談の判定がない。
+  - 参考は `ttsText()` と `ttsTitle()`、層ごとの rate/pitch/gap、章題の読み上げ、先頭／続きからの切り替えを持つ。quick-ref は段落本文をそのまま読み、章題は読まず、設定速さだけを使う。
+  - 参考は `keepBgm` を使い、章末の自動移動で `showChapter()` の `stopSpeak()` が BGM を止めないようにする。quick-ref の自動移動は `showChapter()` を直接呼ぶため、同じ保護フラグがない。
+  - 参考は `wakeLock`、Media Session、前後章操作を実装。quick-ref は未実装。
+  - 参考は専用 DB `reader.v1.bgm` / store `bgm` に `{blob,name}` を保存し、2つの `<audio>` と GainNode でクロスフェードする。quick-ref は曲の保存・再生・音量制御がない。
+  - 参考は設定の `bgmVol` と3層の曲選択・外す・♪ ボタンを持つ。quick-ref は表示設定だけで、設定オブジェクトにも `bgmVol` がない。
+  - 参考は本棚を localStorage で持つが、quick-ref は本を専用 IndexedDB に持つ。移植は丸ごと置き換えず、quick-ref の `getBooks()` / `putBook()` / `reader.v1.pos` / `reader.v1.settings` の構造に合わせる。
+- Phase 0 の判断:
+  - 既存の専用 IndexedDB・localStorage キー・`showChapter()` / `toggleSpeech()` / `speakParagraph()` / `readerApp` の構造を保ち、層判定・読み上げ・BGM・画面色を差分で追加する。
+  - 曲の保存は既存の本用 DB と別の `reader.v1.bgm` DB。同期・暗号化・localStorage の対象にしない。
+  - `keepBgm` の自動章移動は最優先で確認する。章移動時に BGM が止まる／曲の頭からやり直す問題を避けるため、`showChapter()` の停止処理と自動移動を一緒に設計する。
+- 済み: 現状・保存先・設定キー・読み上げ・設定シート・参考実装との差・履歴を確認。
+- 次: `slotOf()` と層印を quick-ref の構造に追加し、`showChapter()` / 目次 / 読み上げの判定をそろえる。次のコミットはこの修正だけ。
+- 注意: `index.html` は直接編集。`docs/progress.md` の追記と実装コミットは分ける。実機 iPhone/PWA の音声・BGM・wakeLock・Media Session は未確認。未追跡の控えファイルには触れない。
