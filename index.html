@@ -6111,7 +6111,13 @@ async function init() {
    Service Worker 登録
 ───────────────────────────── */
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () =>
+  let swReloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (swReloaded) return;
+    swReloaded = true;
+    location.reload();
+  });
+  window.addEventListener('pageshow', () =>
     navigator.serviceWorker
       .register('sw.js', { updateViaCache: 'none' })
       .then(reg => reg.update())

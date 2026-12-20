@@ -189,3 +189,10 @@
 - 済み: Service Worker のキャッシュ版を `qr-cache-v40` → `qr-cache-v41` に上げ、古いキャッシュを activate 時に削除する対象へ変更。
 - 次: `main` を pushし、iPhone/PWAで更新確認を行う。
 - 注意: PWA の更新反映は、iPhoneで一度閉じて開き直す。必要ならホーム画面アイコンを削除せず、アプリを完全終了して再起動する。
+
+## 聴く本 — PWA更新導線の補強
+- 済み: 公開 Pages の `sw.js` は `qr-cache-v41`、`index.html` は聴く本のUIを返すことを確認。
+- 済み: PWA復帰時にも更新確認するよう、Service Worker 登録を `load` から `pageshow` に変更。Worker が切り替わったら一度だけ再読込する。
+- 済み: キャッシュ版を `qr-cache-v42` に上げ、古い `v41` を activate 時に削除する。
+- 次: `main` を pushし、Safariのクエリ付きURLで更新確認する。
+- 注意: iPhoneのPWAが旧ページを復元している場合は、Safariで `?v=ac73f8e` のURLを開いてからPWAを閉じて開き直す。
