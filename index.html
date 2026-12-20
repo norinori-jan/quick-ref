@@ -466,7 +466,7 @@ mark.hl { border-radius:2px; padding:0 1px; }
 .reader-scroll { flex:1; min-height:0; overflow:auto; -webkit-overflow-scrolling:touch; }
 .reader-article { max-width:38em; margin:0 auto; padding:20px 22px 40px; font-size:var(--reader-font-size,18px); line-height:var(--reader-line-height,2); user-select:text; -webkit-user-select:text; }
 .reader-article h3 { margin:.4em 0 1.4em; font-size:1.15em; line-height:1.6; }
-.reader-old-badge { display:inline-block; margin-bottom:10px; padding:3px 8px; border:1px solid var(--reader-accent); border-radius:999px; color:var(--reader-accent); font:12px/1 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif; letter-spacing:.05em; }
+.reader-layer-badge { display:inline-block; margin-bottom:10px; padding:3px 8px; border:1px solid var(--reader-accent); border-radius:999px; color:var(--reader-accent); font:12px/1 -apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif; letter-spacing:.05em; }
 .reader-paragraph { margin:0; text-align:justify; text-indent:1em; word-break:break-all; line-break:strict; }
 .reader-paragraph + .reader-paragraph { margin-top:.5em; }
 .reader-paragraph.is-speaking { border-radius:3px; background:var(--reader-highlight); }
@@ -482,7 +482,7 @@ mark.hl { border-radius:2px; padding:0 1px; }
 .reader-dialog-head h3 { flex:1; margin:0; text-align:center; font-size:16px; }
 .reader-toc-row { display:flex; align-items:center; gap:8px; width:100%; min-height:48px; margin:0; padding:8px 4px !important; border:0 !important; border-bottom:1px solid var(--reader-line) !important; border-radius:0 !important; text-align:left; }
 .reader-toc-row.is-current { color:var(--reader-accent); font-weight:700; }
-.reader-toc-old { flex:none; padding:3px 7px; border:1px solid var(--reader-accent); border-radius:999px; color:var(--reader-accent); font-size:11px; }
+.reader-toc-row .reader-layer-badge { margin:0; flex:none; font-size:11px; }
 .reader-toc-title { flex:1; min-width:0; }
 .reader-toc-read { flex:none; color:var(--reader-sub); font-size:12px; }
 .reader-setting-row { display:flex; align-items:center; gap:8px; margin:12px 0; }
@@ -6835,8 +6835,41 @@ document.addEventListener('visibilitychange', () => {
     }
   }
 
-  function isOldChapter(chapter) {
-    return chapter.layer === 'old' || /^古い層/.test(chapter.title);
+  var LAYER = {
+    present: {
+      label: '',
+      rate: 1,
+      pitch: 1,
+      gap: 380,
+      titleText: function (title) { return title; },
+      background: ''
+    },
+    old: {
+      label: '古い層',
+      rate: 0.92,
+      pitch: 0.96,
+      gap: 620,
+      titleText: function (title) {
+        return title.replace(/^古い層[\s\u3000]*/, '古い層。').replace(/[\s\u3000]+/g, '。');
+      },
+      background: ''
+    },
+    coda: {
+      label: '回顧談',
+      rate: 0.94,
+      pitch: 0.92,
+      gap: 700,
+      titleText: function () { return '回顧談。ケイの言葉。'; },
+      background: ''
+    }
+  };
+
+  function slotOf(chapter) {
+    if (!chapter || typeof chapter !== 'object') return 'present';
+    var title = typeof chapter.title === 'string' ? chapter.title : '';
+    if (chapter.layer === 'old' || /^古い層/.test(title)) return 'old';
+    if (chapter.layer === 'coda' || /^(?:【|\[)?回顧談/.test(title)) return 'coda';
+    return 'present';
   }
 
   function readerGetFraction() {
@@ -6927,12 +6960,14 @@ document.addEventListener('visibilitychange', () => {
     if (!currentBook || index < 0 || index >= currentBook.chapters.length) return;
     currentChapter = index;
     var chapter = currentBook.chapters[index];
+    var slot = slotOf(chapter);
     var article = document.getElementById('readerArticle');
     article.replaceChildren();
-    if (isOldChapter(chapter)) {
+    document.getElementById('readerApp').dataset.layer = slot;
+    if (LAYER[slot].label) {
       var badge = document.createElement('span');
-      badge.className = 'reader-old-badge';
-      badge.textContent = '古い層';
+      badge.className = 'reader-layer-badge';
+      badge.textContent = LAYER[slot].label;
       article.appendChild(badge);
     }
     var heading = document.createElement('h3');
@@ -7061,11 +7096,12 @@ document.addEventListener('visibilitychange', () => {
       button.type = 'button';
       button.className = 'reader-toc-row' + (index === currentChapter ? ' is-current' : '');
       button.dataset.readerChapter = String(index);
-      if (isOldChapter(chapter)) {
-        var old = document.createElement('span');
-        old.className = 'reader-toc-old';
-        old.textContent = '古い層';
-        button.appendChild(old);
+      var slot = slotOf(chapter);
+      if (LAYER[slot].label) {
+        var badge = document.createElement('span');
+        badge.className = 'reader-layer-badge';
+        badge.textContent = LAYER[slot].label;
+        button.appendChild(badge);
       }
       var title = document.createElement('span');
       title.className = 'reader-toc-title';
