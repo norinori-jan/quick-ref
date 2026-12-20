@@ -6601,6 +6601,7 @@ document.addEventListener('visibilitychange', () => {
   var positionTimer = null;
   var speechActive = false;
   var speechRun = 0;
+  var wakeLock = null;
   var keepBgm = false;
   var bgmManual = false;
   var bgmDbPromise = null;
@@ -7277,6 +7278,10 @@ document.addEventListener('visibilitychange', () => {
     var highlighted = document.querySelector('#readerArticle .reader-paragraph.is-speaking');
     if (highlighted) highlighted.classList.remove('is-speaking');
     setSpeechButton(false);
+    wakeOff();
+    try {
+      if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
+    } catch (error) {}
     if (!keepBgm) syncBgm();
   }
 
@@ -7366,6 +7371,16 @@ document.addEventListener('visibilitychange', () => {
     var run = ++speechRun;
     setSpeechButton(true);
     ensureAudio();
+    wakeOn();
+    try {
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.metadata = new window.MediaMetadata({
+          title: currentBook.chapters[currentChapter].title,
+          artist: currentBook.title
+        });
+        navigator.mediaSession.playbackState = 'playing';
+      }
+    } catch (error) {}
     syncBgm();
     speakParagraph(fromTop === true ? -1 : firstVisibleParagraph(), run);
   }
@@ -7373,6 +7388,53 @@ document.addEventListener('visibilitychange', () => {
   function toggleSpeech() {
     if (speechActive) { stopSpeech(); return; }
     startSpeech(false);
+  }
+
+  function wakeOn() {
+    try {
+      if (!navigator.wakeLock || wakeLock) return;
+      navigator.wakeLock.request('screen').then(function (lock) {
+        wakeLock = lock;
+        lock.addEventListener('release', function () { wakeLock = null; });
+      }).catch(function () {});
+    } catch (error) {}
+  }
+
+  function wakeOff() {
+    try {
+      if (!wakeLock) return;
+      var lock = wakeLock;
+      wakeLock = null;
+      var releasePromise = lock.release();
+      if (releasePromise && releasePromise.catch) releasePromise.catch(function () {});
+    } catch (error) {}
+  }
+
+  function mediaChapter(index) {
+    if (!currentBook || index < 0 || index >= currentBook.chapters.length) return;
+    var wasSpeaking = speechActive;
+    if (wasSpeaking) stopSpeech();
+    savePosition();
+    showChapter(index, 0);
+    if (wasSpeaking) startSpeech(true);
+  }
+
+  function setupMediaSession() {
+    try {
+      if (!('mediaSession' in navigator)) return;
+      navigator.mediaSession.setActionHandler('play', function () {
+        if (currentBook && !speechActive) startSpeech(false);
+      });
+      navigator.mediaSession.setActionHandler('pause', function () {
+        if (speechActive) stopSpeech();
+      });
+      navigator.mediaSession.setActionHandler('nexttrack', function () {
+        mediaChapter(currentChapter + 1);
+      });
+      navigator.mediaSession.setActionHandler('previoustrack', function () {
+        mediaChapter(currentChapter - 1);
+      });
+    } catch (error) {}
   }
 
   async function openReader(id) {
@@ -7639,6 +7701,7 @@ document.addEventListener('visibilitychange', () => {
   });
 
   loadBgmSlots();
+  setupMediaSession();
   window.ReaderShelf = { renderLibrary: renderLibrary, handleLibraryClick: handleLibraryClick, openReader: openReader, closeReader: closeReader, current: function () { return currentBook ? { id: currentBook.id, ch: currentChapter } : null; } };
 })();
 </script>
