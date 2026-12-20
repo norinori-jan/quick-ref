@@ -24,7 +24,7 @@ function Find-ICloudRoot {
 }
 
 function Normalize-Text([string]$Text) {
-  $text = $Text.Replace([char]0x3000, "")
+  $text = [regex]::Replace($Text, "\u3000", "")
   $text = [regex]::Replace($text, "…+", "、")
   $text = [regex]::Replace($text, "[—―─]+", "、")
   $text = [regex]::Replace($text, "、{2,}", "、")
@@ -39,7 +39,7 @@ function Get-ChapterHead([object]$Chapter) {
     return "回顧談。ケイの言葉。"
   }
   if ($Chapter.layer -eq "old") {
-    $oldTitle = $title.Replace([char]0x3000, "。")
+    $oldTitle = [regex]::Replace($title, "\u3000", "。")
     return ("古い層。" + (Normalize-Text $oldTitle))
   }
   return Normalize-Text $title
@@ -80,7 +80,7 @@ function Get-OutputName([int]$Index, [string]$Title) {
   if ($Index -eq 0) {
     return "00_序.mp3"
   }
-  $stem = $Title.Replace([char]0x3000, "_")
+  $stem = [regex]::Replace($Title, "\u3000", "_")
   $stem = [regex]::Replace($stem, '[\\/:*?"<>|]', "_")
   $stem = [regex]::Replace($stem, "_+", "_").Trim("_")
   return ("{0:D2}_{1}.mp3" -f $Index, $stem)
