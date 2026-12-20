@@ -311,7 +311,7 @@ try {
 
       $bgmOnlyPath = Join-Path $chapterTemp "bgm-only.mp3"
       $bgmOnlyFilter = "[0:a]volume=0.10,afade=t=in:st=0:d=1.5,afade=t=out:st=${fadeStart}:d=3[a];[1:a]volume=0[b];[a][b]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[aout]"
-      & $ffmpeg.Source -y -loglevel error -stream_loop -1 -i $bgmPath -i $normalizedVoicePath -filter_complex $bgmOnlyFilter -map "[aout]" -c:a libmp3lame -b:a "$($BitrateKbps)k" -ar 44100 -ac 1 -shortest $bgmOnlyPath
+      & $ffmpeg.Source -y -loglevel error -stream_loop -1 -i $bgmPath -i $normalizedVoicePath -filter_complex $bgmOnlyFilter -map "[aout]" -c:a libmp3lame -b:a "$($BitrateKbps)k" -ar 44100 -ac 1 -t ([string]$duration) $bgmOnlyPath
     } else {
       & $ffmpeg.Source -y -loglevel error -i $normalizedVoicePath -vn -codec:a libmp3lame -b:a "$($BitrateKbps)k" -ar 44100 -ac 1 $tempOutput
     }
